@@ -1,7 +1,7 @@
 /**
  * Quality monitor — catch structurally broken turns before they waste runs.
  *
- * Ported from smallcode's `src/governor/quality_monitor.js`. Four failure
+ * Four failure
  * modes per turn: empty response, empty tool name, hallucinated tool name
  * (with closest-match suggestions), and an exact repeat of the previous
  * turn's single call. A hit injects a correction steer; capped at two

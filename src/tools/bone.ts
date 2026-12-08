@@ -1,7 +1,7 @@
 /**
  * BoneScript tools — one `.bone` file compiled to a full backend project.
  *
- * Ported from smallcode's `bone_compile`/`bone_check` executor cases. The
+ * /`bone_check` executor cases. The
  * compiler itself ships as the optional `bonescript-compiler` dependency;
  * when it is not installed the tools say so plainly (with the install
  * command) instead of pretending to compile. Compilation runs the vendor
@@ -49,6 +49,23 @@ function preflight(path: string | undefined): { abs: string } | { error: string 
   }
   if (!existsSync(abs)) return { error: `File not found: ${path}` }
   return { abs }
+}
+
+/** One-paragraph BoneScript reference for prompt injection on backend tasks. */
+export function getBoneScriptGuide(): string {
+  return (
+    'BoneScript Quick Reference:\n' +
+    '- Write ONE .bone file declaring routes/models/auth/events, then bone_check it, then bone_compile it — the compiler generates the whole backend (routes, auth, DB, migrations, SDK, Docker, CI).\n' +
+    '- Use bone_compile/bone_check tools; do not hand-write routes for a new Node.js/TypeScript backend when a .bone declaration fits.\n' +
+    '- Targets: express (default), nakama, prisma, sqlite.'
+  )
+}
+
+/** True when a request looks like Node backend work (.bone or explicit mention). */
+export function shouldUseBoneScript(message: string): boolean {
+  if (/\.bone\b|bonescript/i.test(message)) return true
+  return /\b(node|express|backend|api|rest endpoint|crud)\b/i.test(message) &&
+    !/\b(python|django|fastapi|golang|rust|java|spring|rails)\b/i.test(message)
 }
 
 const NOT_INSTALLED =

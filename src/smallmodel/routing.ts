@@ -1,7 +1,7 @@
 /**
  * Two-stage tool routing — category first, schemas second.
  *
- * Ported from smallcode's `src/tools/two_stage_router.js`. Advertising every
+ * Advertising every
  * tool on every turn costs prompt tokens a small window cannot spare, and
  * invites a weak model to grab a write tool for a read-only question. Stage
  * one classifies the request into a category; stage two narrows the

@@ -1,7 +1,7 @@
 /**
  * Model profiles — per-model context/tool-format/thinking characteristics.
  *
- * Ported from smallcode's `src/model/profiles.js`. Small local models differ
+ * Small local models differ
  * wildly in what they can survive: a 3B at 16k context needs tight tool
  * budgets and 2-stage routing; a 32B at 128k needs neither. The profile is
  * detected from the model name (size tags like `:8b`, `-27b`, `35b-a3b`)
@@ -41,7 +41,7 @@ export interface KnownProfile {
 }
 
 /**
- * Hard-coded family profiles ported from smallcode's `profiles.js` — the
+ * Hard-coded family profiles — the
  * models people actually serve locally, with the windows/formats that work.
  * Longest key wins on multiple matches (e.g. `gemma-4-e4b` over `gemma-4`).
  */
@@ -83,7 +83,7 @@ export function parseModelSize(model: string): { paramsB: number | null; activeP
   return { paramsB: null, activeParamsB: null }
 }
 
-/** Tool dialect by model family — the formats smallcode's profiles ship for. */
+/** Tool dialect by model family — the formats shipped profiles use. */
 export function toolFormatForModel(model: string): ToolFormat {
   const m = model.toLowerCase()
   if (/hermes|nous/.test(m)) return 'hermes'

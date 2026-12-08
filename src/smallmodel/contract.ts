@@ -1,12 +1,12 @@
 /**
  * Definition-of-Done contracts — testable assertions a task commits to.
  *
- * Ported from smallcode's `src/session/contract*.js`. The model declares
+ * The model declares
  * up-front assertions (`contract_create`), records evidence per assertion
  * (`contract_assert_pass|fail|skip`), and the loop's done-gate refuses a
  * final "I'm done" while any assertion is pending or failed. State lives
  * under `.forgelite/contracts/<id>/` (state.json authoritative, log.jsonl
- * append-only) with atomic writes, mirroring the smallcode layout so a
+ * append-only) with atomic writes, mirroring the predecessor layout so a
  * migrated project keeps its contracts readable.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs'

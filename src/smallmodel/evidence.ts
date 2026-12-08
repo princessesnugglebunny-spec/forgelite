@@ -1,7 +1,7 @@
 /**
  * Evidence store — "what was tried, what worked, what failed", searchable.
  *
- * Ported from smallcode's `src/memory/evidence.js`. At the end of a run the
+ * At the end of a run the
  * tool trace folds into one compact evidence object (task, files, failed
  * and successful steps, validations) appended to `.forgelite/evidence.jsonl`.
  * Later runs inject the most relevant past evidence (keyword overlap with

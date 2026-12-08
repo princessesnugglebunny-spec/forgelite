@@ -90,7 +90,7 @@ export interface Config {
   // currently only the stop gate. Off unless `model` is set. See DeciderConfig.
   decider?: DeciderConfig
   /**
-   * Small-model hardening (ported from smallcode, src/smallmodel/). Every
+   * Small-model hardening (src/smallmodel/). Every
    * field is optional; unset means "auto" (on for small local models).
    * FORGELITE_* env vars override these at read time in the loop.
    */

@@ -1,7 +1,7 @@
 /**
  * Per-tool trust decay — stop offering tools that keep failing.
  *
- * Ported from smallcode's `src/tools/trust_decay.js`. A tool that has
+ * A tool that has
  * failed three times in a row this session (a dead MCP server, a search
  * that always returns nothing) is demoted; at five consecutive failures it
  * is dropped from the advertised schema entirely, which both saves the

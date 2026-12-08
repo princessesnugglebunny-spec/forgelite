@@ -1,7 +1,7 @@
 /**
  * Persistent shell session — one long-lived bash per working directory.
  *
- * Ported from smallcode's `src/tools/shell_session.js`. Stateless tool
+ * Stateless tool
  * calls lose `cd`, exported vars and shell functions between calls, which
  * breaks multi-step tasks ("cd src, then run pytest"). A persistent shell
  * keeps that state; each command is wrapped with a unique sentinel echoing
@@ -48,6 +48,28 @@ export function escapesCwd(command: string, root: string): boolean {
   return false
 }
 
+/**
+ * Strip interactive-shell echo artifacts: the echoed command line, the
+ * echoed sentinel-echo line, and job-control startup warnings. Real
+ * command output (including multi-line output that happens to contain
+ * these strings mid-line) is otherwise preserved verbatim.
+ */
+export function sanitizeShellOutput(raw: string, sentinel: string, command: string): string {
+  const lines = raw.split('\n')
+  const kept: string[] = []
+  let droppedCommandEcho = false
+  for (const line of lines) {
+    if (/^bash: (cannot set terminal process group|no job control)/.test(line)) continue
+    if (line.includes(`echo ${sentinel}:`)) continue
+    if (!droppedCommandEcho && line.trim() === command.trim()) {
+      droppedCommandEcho = true
+      continue
+    }
+    kept.push(line)
+  }
+  return kept.join('\n').trim()
+}
+
 /** One persistent interactive bash session. */
 export class ShellSession {
   private proc: ChildProcess | null = null
@@ -55,6 +77,7 @@ export class ShellSession {
   private readonly queue: Array<{
     resolve: (r: ShellResult) => void
     sentinel: string
+    command: string
     timer: NodeJS.Timeout
   }> = []
   private readonly timeoutMs: number
@@ -108,7 +131,7 @@ export class ShellSession {
       this.buffer = this.buffer.slice(m.index + m[0].length)
       this.queue.shift()
       clearTimeout(head.timer)
-      head.resolve({ stdout: rawOut.trim(), exitCode: Number(m[1]), timedOut: false })
+      head.resolve({ stdout: sanitizeShellOutput(rawOut, head.sentinel, head.command), exitCode: Number(m[1]), timedOut: false })
     }
   }
 
@@ -149,7 +172,7 @@ export class ShellSession {
         if (this.proc === proc) this.proc = null
         this.failPending('timeout')
       }, this.timeoutMs)
-      this.queue.push({ resolve: resolvePromise, sentinel, timer })
+      this.queue.push({ resolve: resolvePromise, sentinel, command, timer })
       const isWin = process.platform === 'win32'
       const wrapped = isWin
         ? `${command}\r\necho ${sentinel}:%errorlevel%\r\n`

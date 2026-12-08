@@ -1,10 +1,10 @@
 /**
  * Patch-first editing — search-and-replace as the primary edit primitive.
  *
- * Ported from smallcode's `patch` tool. Small models cannot reliably
+ * tool. Small models cannot reliably
  * reproduce whole files (they truncate and drift), so the safe primitive
  * is an exact old_str→new_str replacement — which is exactly ForgeLite's
- * `edit_file`, here exposed under smallcode's name and augmented with the
+ * `edit_file`, here exposed under the patch name and augmented with the
  * semantic-merge fallback: when `old_str` no longer exists (the file moved
  * since the model read it), ask the model to merge the intended change
  * into the current file content instead of hard-failing.

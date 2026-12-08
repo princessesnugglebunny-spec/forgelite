@@ -1,7 +1,7 @@
 /**
  * Tool-result budget — cap what one tool call may inline into history.
  *
- * Ported from smallcode's context budget engine (4k-char tool-result cap).
+ * 's context budget engine (4k-char tool-result cap).
  * The loop already sheds the OLDEST tool results when the window fills;
  * this is the complementary first line: a single huge result (a verbose
  * test run, a build log) is truncated at creation, head+tail preserved so
@@ -9,7 +9,7 @@
  * capped here — the caller applies this to text content only.
  */
 
-/** Default cap when no profile/config overrides it (smallcode's 16k ceiling). */
+/** Default cap when no profile/config overrides it (16k ceiling). */
 export const DEFAULT_TOOL_RESULT_CAP_CHARS = 16000
 
 /**

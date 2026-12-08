@@ -1,32 +1,26 @@
-<h1 align="center">ForgeLite — open-source AI coding agent for your terminal</h1>
+<h1 align="center">ForgeLite — local-first coding agent for small models</h1>
 
 <p align="center">
-  <strong>A free, local-first alternative to Claude Code, Cursor and GitHub Copilot.</strong><br>
+  <strong>An open-source alternative to Claude Code, Cursor and GitHub Copilot.</strong><br>
   It plans, edits, runs and tests code. Use any model: Claude, GPT, Gemini, DeepSeek,<br>
   or run it 100% offline with Ollama, LM Studio, llama.cpp or vLLM.
 </p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/forgelite"><img src="https://img.shields.io/npm/v/forgelite" alt="forgelite npm version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" alt="requires Node 18 or newer"></a>
   <img src="https://img.shields.io/badge/providers-14%2B-8A2BE2" alt="14+ LLM providers">
-  <img src="https://img.shields.io/badge/Made%20in-India%20%F0%9F%87%AE%F0%9F%87%B3-FF9933" alt="Made in India">
-  <a href="https://github.com/sponsors/forgelite"><img src="https://img.shields.io/github/sponsors/forgelite?label=sponsor&logo=githubsponsors&color=EA4AAA" alt="Sponsor ForgeLite on GitHub"></a>
+  <img src="https://img.shields.io/badge/llama.cpp-native-7c3aed" alt="llama.cpp native">
 </p>
 
-<p align="center">
-  <img src="demo4.gif" alt="ForgeLite AI coding agent editing code in the terminal with a local LLM via Ollama">
-</p>
-
-<p align="center"><em>Apna code, apna model, apni marzi.</em> · Free forever · Made in India 🇮🇳</p>
+<p align="center"><em>Local-first coding agent for small models — llama.cpp-native, works offline.</em></p>
 
 ## Why ForgeLite?
 
-- **Free and open source.** MIT-licensed, with no account, subscription or paid tier.
-- **Any LLM, one CLI.** 14+ providers, and you can switch mid-session with `/provider`.
-- **Private by default.** With a local model, your code never leaves `localhost`, and there's no telemetry.
-- **You stay in control.** Every file write and shell command asks first, and `/rewind` undoes anything.
+- **Free and open source.** No account, subscription or paid tier. You only pay your model provider — or nothing with a local model.
+- **Any LLM, one CLI.** 14+ providers, switchable mid-session with `/provider`.
+- **Private by default.** With a local model your code never leaves `localhost`. No telemetry.
+- **Built for small local models.** ForgeLite merges a polished terminal agent with a hardening layer for 8B–35B models on consumer hardware: budgeted context, forgiving tool-call parsing, patch-first editing, and a fix-until-green loop — so a model served from llama.cpp on your own GPU can actually finish tasks.
 
 ## Quick start
 
@@ -35,65 +29,82 @@ npm i -g forgelite
 ```
 
 **Local, offline LLM (free):**
+
 ```bash
 ollama pull qwen3-coder:30b
-ForgeLite
+forgelite
 ```
 
-**Hosted model (uses keys you already have, like `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`):**
+**llama.cpp directly:**
+
 ```bash
-ForgeLite provider add gemini
-ForgeLite
+llama-server -hf unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M \
+  --alias qwen3-coder:a3b --host 127.0.0.1 --port 8080 -c 65536 --jinja
+forgelite   # then /provider add llamacpp, model qwen3-coder:a3b
+```
+
+**Hosted model (keys you already have):**
+
+```bash
+forgelite provider add gemini
+forgelite
 ```
 
 Then ask it to do things:
+
 ```
 > refactor the auth module to use async/await
 > @src/server.ts add rate limiting to all POST routes
 > why are my tests failing in utils/parser.ts
 ```
 
-**Prefer a browser?** `ForgeLite web` opens a desktop-style chat UI with the same agent, sessions and permission rules. It only listens on `localhost` and needs a one-time key to connect.
+**Prefer a browser?** `forgelite web` opens a desktop-style chat UI with the same agent, sessions and permission rules. It only listens on `localhost` and needs a one-time key to connect.
 
-> [!TIP]
-> **Windows:** `irm https://raw.githubusercontent.com/forgelite/ForgeLite-cli/main/install.ps1 | iex` (needs Node 18+).
+> **Windows:** `npm i -g forgelite` (needs Node 18+), or run `install.ps1` from a checkout.
 
 ## Supported LLM providers
 
-| ☁️ Hosted (bring your own API key) | 🏠 Local (free, offline) |
+| Hosted (bring your own API key) | Local (free, offline) |
 | :--- | :--- |
 | Anthropic Claude · OpenAI GPT · Google Gemini · DeepSeek · Mistral · Groq · Cerebras · xAI Grok · OpenRouter · Together | Ollama · LM Studio · llama.cpp · vLLM |
 
-Tool calling is what makes an agent usable. `qwen3-coder` and `devstral` are trained for it, and ForgeLite repairs malformed tool calls from other models.
+Tool calling is what makes an agent usable. `qwen3-coder` and `devstral` are trained for it; ForgeLite additionally repairs malformed tool calls (near-miss names, renamed fields, stringified numbers, Liquid/Hermes/fenced formats) instead of burning a turn on them.
 
 ## Features
 
-- **📋 Plan mode.** `/plan` researches your code read-only and proposes a plan. Nothing is written until you approve it.
-- **🎯 Turn receipts.** Each turn ends with ✓, a coloured `+42 −10` diffstat and the test result, and a running total of changes stays on screen.
-- **🔁 Fix until green.** `ForgeLite fix` runs your tests, fixes what fails and repeats until they pass. Attempts that don't help are rolled back.
-- **⚖️ Done-check.** A second, smaller model checks the work is really finished before the agent stops.
-- **⟲ Rewind and checkpoints.** Undo the agent's file changes and the conversation together.
-- **⚡ Mid-turn steering.** Type corrections while the agent runs, and it picks them up on its next step.
-- **🔔 Notifications.** The terminal rings when a long turn finishes or needs your approval.
-- **🧩 Subagents, MCP and hooks.** Delegate searches, connect GitHub or Postgres over the Model Context Protocol, and run shell hooks on tool events.
-- **🖥️ Headless mode for CI.** `ForgeLite -p "prompt"` lets you script it, pipe in `git diff`, or run it in CI/CD pipelines.
+- **Plan mode.** `/plan` researches your code read-only and proposes a plan. Nothing is written until you approve it.
+- **Fix until green.** `forgelite fix` runs your tests, fixes what fails and repeats until they pass. Attempts that don't help are rolled back.
+- **Definition-of-Done contracts.** `contract_create` declares testable assertions up front; the agent cannot finish while any are pending — each must be verified with evidence.
+- **Turn receipts.** Each turn ends with a coloured diffstat and the test result, plus a running total of changes.
+- **Rewind and checkpoints.** Undo the agent's file changes and the conversation together.
+- **Mid-turn steering.** Type corrections while the agent runs; it picks them up on its next step.
+- **Subagents, MCP and hooks.** Delegate searches, connect external tools over MCP, run shell hooks on tool events.
+- **Headless mode for CI.** `forgelite -p "prompt"` scripts it, pipes in `git diff`, or runs in CI/CD.
+- **Lint-free permissions.** Every file write and shell command asks first (configurable), files are confined to the working directory, and a read-before-write guard stops stale edits.
+
+### Small-model hardening (automatic for local models)
+
+Detected per model and applied only where they help (disable any via `~/.forgelite/config.json` → `smallmodel`, or `FORGELITE_*` env vars):
+
+- **Context budget engine** — tool results capped head+tail, old results shed as the window fills, auto-compaction between turns.
+- **Two-stage tool routing** — on small windows only the tools for the request's category are advertised (read/search/write/run/plan), with a core-only set under 8k context.
+- **Forgiving tool-call parser** — native calls plus Liquid (`<|tool_call_start|>…`), Hermes `<tool_call>`, fenced JSON, and bare JSON salvaged from prose; reasoning-content fallback when visible content is empty.
+- **Patch-first editing** — exact search-and-replace first, semantic merge when the file moved since the model read it.
+- **Model profiles + thinking budgets** — per-family context/tool-format defaults and caps on hidden reasoning so small windows aren't spent thinking.
+- **Guards** — read-before-write with staleness stamps, per-tool trust decay, read-only call dedup, quality monitor, read/read-loop and patch-spiral early-stop.
+- **Evidence memory** — each run folds into a searchable evidence log (`.forgelite/evidence.jsonl`); later sessions are reminded of past failures that match the new request.
+- **Bootstrap + knowledge + skills** — project runtime/test command auto-detected into the prompt; keyword-matched knowledge notes and skills (`.forgelite/skills/`, `.agents/skills/`, `.claude/skills/`, plus bundled packs) listed for the model.
+- **Hybrid search** — `hybrid_search` answers "where is the code that does X" offline (exact + BM25/vector ranking), no downloads.
+- **Optional extras** — MarrowScript cognition runtime (`packages/marrow-cognition/`), BoneScript `bone_compile`/`bone_check` tools (optional `bonescript-compiler` dep), RAG indexer (`npm run rag:index`), persistent shell sessions (`FORGELITE_SHELL_PERSIST=1`).
+
+Migrating from SmallCode? `SMALLCODE_*` env vars, `.env` keys and `smallcode.toml` are still read (deprecated aliases, one release).
 
 <details>
-<summary><strong>All slash commands</strong></summary>
+<summary><strong>Slash commands</strong></summary>
 
 `/plan` · `/models` · `/provider` · `/agents` · `/mcp` · `/permissions` · `/rewind` ·
 `/sessions` · `/memory` · `/context` · `/compact` · `/cost` · `/review` · `/init` ·
 `/export` · `/copy` · `/settings` · `/vim` · `/new` · `/clear`
-</details>
-
-<details>
-<summary><strong>Why the UI works this way (the neuroscience of reward)</strong></summary>
-
-- **Rewards only for real progress.** Dopamine responds to *unexpected* reward and fades for rewards you can predict (Schultz et al., 1997). So the green ✓ appears only when files changed or tests passed. A plain answer gets a quiet check.
-- **Useful information during the wait.** Uncertain outcomes keep the reward system active (Fiorillo et al., 2003). Instead of a bare spinner, the status line shows what the agent is doing, how long it has taken and how many tokens it has written.
-- **No random rewards.** Every signal comes from a real diff, test result or finished turn.
-
-<sub>Design inspiration, not a clinical claim.</sub>
 </details>
 
 ## Pick a local model for your GPU
@@ -105,26 +116,47 @@ Tool calling is what makes an agent usable. `qwen3-coder` and `devstral` are tra
 | 12–16 GB | `qwen2.5-coder:14b` | 9.0 GB |
 | 24 GB+ | `qwen3-coder:30b` ⭐ | 18.6 GB |
 
-Apple Silicon works well, since unified memory counts as VRAM.
+Apple Silicon works well, since unified memory counts as VRAM. Give the agent at least 32k (ideally 64k) of context: `llama-server -c 65536 --jinja`, or `OLLAMA_CONTEXT_LENGTH=64000 ollama serve`.
+
+## Library use
+
+```ts
+import { ForgeLite } from 'forgelite'
+
+const agent = new ForgeLite({ model: 'qwen3-coder:a3b', baseUrl: 'http://127.0.0.1:8080/v1' })
+agent.on('tool_start', ({ tool }) => console.log('→', tool))
+const result = await agent.run('fix the failing test in parser.ts')
+console.log(result.success, result.filesEdited, result.tokens)
+```
+
+## Benchmarks / evals
+
+```bash
+npm run bench:smoke     # 5 trivial tasks against a local model
+npm run bench:polyglot  # 19 multi-language tasks
+npm run bench:tools     # 10 multi-step tool-use tasks
+npm run bench:diff -- bench/baselines/main bench/baselines/feature
+npm run eval            # scenario eval harness (eval/)
+```
 
 ## FAQ
 
 <details>
-<summary><strong>Is ForgeLite a free alternative to Claude Code and Cursor?</strong></summary>
+<summary><strong>Is ForgeLite free?</strong></summary>
 
-Yes. ForgeLite gives you the same plan → edit → run → verify workflow, MIT-licensed and with no subscription. You only pay your model provider, or nothing if you run a local model.
+Yes. No subscription or paid tier. You only pay your model provider, or nothing if you run a local model.
 </details>
 
 <details>
-<summary><strong>Does ForgeLite work offline?</strong></summary>
+<summary><strong>Does it work offline?</strong></summary>
 
-Yes. With Ollama, LM Studio, llama.cpp or vLLM, everything stays on your machine. That suits air-gapped work, code under NDA, or a flight with no wifi. The only call ForgeLite makes by itself is an npm version check.
+Yes. With Ollama, LM Studio, llama.cpp or vLLM everything stays on your machine — air-gapped work, code under NDA, or a flight with no wifi.
 </details>
 
 <details>
 <summary><strong>Can it break my repo?</strong></summary>
 
-Every write and shell command asks for approval first, and file tools are limited to the working directory. If something does go wrong, `/rewind` restores both the files and the conversation.
+Every write and shell command asks for approval first, file tools are confined to the working directory, edits require a prior read (with staleness detection), and `/rewind` restores both files and conversation.
 </details>
 
 <details>
@@ -132,16 +164,3 @@ Every write and shell command asks for approval first, and file tools are limite
 
 No. Any laptop works with a hosted provider. For local models a GPU helps: `qwen2.5-coder:3b` runs on a CPU, but slowly.
 </details>
-
-## Sponsor and contribute
-
-ForgeLite is built independently in India. Sponsorship pays for the GPU time and API costs of testing it against every model. You can sponsor through [GitHub Sponsors](https://github.com/sponsors/forgelite).
-
-Issues and PRs are welcome. The web UI lives in `web/` (React, Vite, Tailwind), and `npm run dev:web` starts it.
-
----
-
-<p align="center">
-  <strong>⭐ Star ForgeLite if you think great coding tools should be free for everyone.</strong><br>
-  <sub>MIT © <a href="https://github.com/forgelite">forgelite</a></sub>
-</p>

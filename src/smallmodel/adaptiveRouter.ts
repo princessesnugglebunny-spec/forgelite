@@ -1,7 +1,7 @@
 /**
  * Adaptive model routing — escalate tiers when the primary keeps failing.
  *
- * Ported from smallcode's `src/model/adaptive_router.js`. Per-model
+ * Per-model
  * call/failure counters drive tier selection: failure rate >0.6 (after ≥3
  * calls) routes to the strong tier, >0.3 to medium, else primary. Tiers
  * come from config (`smallmodel.medium/strong`) or the

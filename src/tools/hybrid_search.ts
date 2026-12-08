@@ -1,7 +1,7 @@
 /**
  * Hybrid code search — exact matching + offline semantic ranking in one tool.
  *
- * Ported from smallcode's `src/tools/hybrid_search.js`. `grep` answers "where
+ * `grep` answers "where
  * is this string"; `hybrid_search` also answers "where is the code that does
  * this thing" with no downloads and no model calls: files are chunked at
  * symbol boundaries, scored by BM25 over token frequencies plus cosine

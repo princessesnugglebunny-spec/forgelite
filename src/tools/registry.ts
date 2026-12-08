@@ -25,7 +25,7 @@ export const TOOLS: Tool[] = [
   glob as unknown as Tool,
   task as unknown as Tool,
   exit_plan_mode as unknown as Tool,
-  // Small-model ports from smallcode (see src/smallmodel/):
+  // Small-model tools (see src/smallmodel/):
   patch as unknown as Tool,
   hybrid_search as unknown as Tool,
   contract_create as unknown as Tool,

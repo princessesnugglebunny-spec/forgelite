@@ -1,7 +1,7 @@
 /**
  * Small-model prompt context — knowledge notes, skills, bootstrap summary.
  *
- * Ported from smallcode's knowledge-injection and bundled-skills systems.
+ * 's knowledge-injection and bundled-skills systems.
  * Three sources are merged into one bounded system-prompt section:
  *  - `knowledge//.forgelite/knowledge/` reference notes, keyword-matched
  *    against the request (default budget 1500 tokens ≈ 6000 chars)
@@ -13,6 +13,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
 import { join } from 'path'
 import { detectBootstrap } from './bootstrap.js'
+import { getBoneScriptGuide, shouldUseBoneScript } from '../tools/bone.js'
 
 const KNOWLEDGE_MAX_CHARS = 6000
 const SKILL_LIST_MAX_CHARS = 2000
@@ -80,16 +81,35 @@ function skillDescription(body: string): string {
   return heading ? heading[1].trim() : ''
 }
 
-/** Discover skills in the three supported layouts under `cwd`. */
+/** Bundled skill packs shipped with ForgeLite (packs/skills in the package). */
+function bundledSkillRoots(): string[] {
+  const here = (() => {
+    try {
+      return join(new URL('.', import.meta.url).pathname)
+    } catch {
+      return ''
+    }
+  })()
+  return [
+    here && join(here, '..', '..', 'packs', 'skills'),
+    here && join(here, '..', '..', '..', 'packs', 'skills'),
+    join(process.cwd(), 'packs', 'skills'),
+  ].filter((p): p is string => Boolean(p))
+}
+
+/** Discover skills in the three supported layouts under `cwd`, plus bundled packs. */
 function discoverSkills(cwd: string): SkillEntry[] {
   const roots = [
     join(cwd, '.forgelite', 'skills'),
     join(cwd, '.agents', 'skills'),
     join(cwd, '.claude', 'skills'),
+    ...bundledSkillRoots(),
   ]
   const skills: SkillEntry[] = []
+  const seenNames = new Set<string>()
   for (const root of roots) {
     for (const entry of listDir(root)) {
+      if (seenNames.has(entry)) continue
       const dir = join(root, entry)
       try {
         if (!statSync(dir).isDirectory()) continue
@@ -98,6 +118,7 @@ function discoverSkills(cwd: string): SkillEntry[] {
       }
       const body = readIfFile(join(dir, 'SKILL.md'))
       if (!body) continue
+      seenNames.add(entry)
       skills.push({ name: entry, description: skillDescription(body), body })
     }
   }
@@ -114,6 +135,8 @@ export function buildSmallModelContext(cwd: string, request: string): string {
 
   const boot = detectBootstrap(cwd)
   if (boot.summary) sections.push(boot.summary)
+
+  if (shouldUseBoneScript(request)) sections.push(`# BoneScript\n${getBoneScriptGuide()}`)
 
   const notes = knowledgeNotes(cwd, request).filter((n) => n.score > 0)
   if (notes.length > 0) {

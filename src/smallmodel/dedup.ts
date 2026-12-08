@@ -1,7 +1,7 @@
 /**
  * Read-only tool-call deduplication — identical pure calls answer from cache.
  *
- * Ported from smallcode's `src/tools/dedup.js`. Small models re-issue the
+ * Small models re-issue the
  * same `read_file`/`grep` call repeatedly, re-spending context and latency
  * each time. Within one run, a pure (side-effect-free) call with identical
  * arguments returns the cached result instead of executing again. Anything

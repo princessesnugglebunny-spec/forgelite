@@ -82,7 +82,7 @@ export function parseTextToolCalls(
   let cleaned = text
 
   // Liquid AI (`<|tool_call_start|>[func(kw=val)]<|tool_call_end|>`) — llama.cpp
-  // passes LFM2 output through as text. Ported from smallcode; runs first
+  // passes LFM2 output through as text. ; runs first
   // because its Python-kwargs body is not JSON-esque enough for later passes.
   const liquid = parseLiquidToolCalls(cleaned)
   if (liquid.calls.length > 0) {

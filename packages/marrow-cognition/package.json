@@ -1,0 +1,7 @@
+{
+  "name": "@forgelite/marrow-cognition",
+  "private": true,
+  "type": "commonjs",
+  "main": "compiled-cognition/cognition/index.js",
+  "description": "Vendored MarrowScript cognition runtime (compiled JS) and .marrow sources. Loaded lazily by src/smallmodel/cognition.ts."
+}

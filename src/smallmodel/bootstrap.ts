@@ -1,7 +1,7 @@
 /**
  * Bootstrap detection + test-runner discovery — project facts up front.
  *
- * Ported from smallcode's `src/session/bootstrap.js` and
+ * and
  * `src/tools/test_runner.js`. The first thing a small model does with a
  * fresh repo is spend 3–5 tool calls figuring out what kind of project it
  * is. Detecting the runtime, package manager, framework, entry point and

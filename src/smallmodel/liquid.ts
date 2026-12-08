@@ -1,7 +1,7 @@
 /**
  * Liquid-AI tool-call parser — `<|tool_call_start|>[func(kw=val)]<|tool_call_end|>`.
  *
- * Ported from smallcode's `src/tools/liquid_tool_parser.js`. Liquid's LFM2
+ * Liquid's LFM2
  * family emits Python-keyword-arg calls that LM Studio/llama.cpp pass
  * through as plain text; without this parser they leak to the user and
  * nothing runs. Conservative on failure: any malformed kwarg drops the

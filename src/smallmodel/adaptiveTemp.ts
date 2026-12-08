@@ -1,7 +1,7 @@
 /**
  * Adaptive retry temperature — vary sampling when a repair attempt fails.
  *
- * Ported from smallcode's `src/model/adaptive_temp.js`. Re-emitting the
+ * Re-emitting the
  * same broken edit at the same temperature reproduces the same break.
  * Repair attempts cycle: attempt 1 cools down (deterministic fix),
  * attempt 2 warms up (explore a different fix), attempt 3 returns to base.

@@ -1,7 +1,7 @@
 /**
  * Early-stop detection — repetition loops, read loops, patch spirals.
  *
- * Ported from smallcode's `src/governor/early_stop.js`. ForgeLite's loop
+ * ForgeLite's loop
  * already kills identical-turn repeats and stream repetition; this covers
  * the slower failure modes those miss: a model alternating read calls
  * forever without writing, a patch that keeps failing against a corrupted

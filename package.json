@@ -1,15 +1,18 @@
 {
   "name": "forgelite",
   "version": "3.14.1",
-  "description": "Local AI coding agent for your terminal — an open-source, offline alternative to Claude Code, Cursor, and GitHub Copilot, powered by Ollama. Private by default, free forever.",
+  "description": "Local-first coding agent for small models \u2014 llama.cpp-native, works offline. Plan, edit, run and verify from your terminal; private by default, free forever.",
   "type": "module",
   "bin": {
-    "ForgeLite": "dist/cli.js"
+    "forgelite": "dist/cli.js"
   },
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "packs",
+    "packages/marrow-cognition",
+    "scripts/rag",
+    "bench"
   ],
   "engines": {
     "node": ">=18"
@@ -25,7 +28,14 @@
     "dev:web": "vite --config web/vite.config.ts",
     "typecheck:web": "tsc -p web/tsconfig.json",
     "postbuild": "node -e \"if(process.platform!=='win32')require('fs').chmodSync('dist/cli.js',0o755)\"",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "bench": "node bench/harness.cjs --suite smoke",
+    "bench:smoke": "node bench/harness.cjs --suite smoke",
+    "bench:polyglot": "node bench/harness.cjs --suite polyglot-mini",
+    "bench:tools": "node bench/harness.cjs --suite tool-use",
+    "bench:list": "node bench/harness.cjs --list",
+    "bench:diff": "node bench/diff.cjs",
+    "rag:index": "node scripts/rag/rag-index.cjs"
   },
   "repository": {
     "type": "git",
@@ -63,7 +73,6 @@
     "developer-tools",
     "qwen"
   ],
-  "license": "MIT",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.126.0",
     "cli-highlight": "^2.1.11",
@@ -103,5 +112,10 @@
     "typescript": "^5.7.0",
     "vite": "^6.4.3",
     "vitest": "^4.1.9"
+  },
+  "main": "dist/api/index.js",
+  "types": "dist/api/index.d.ts",
+  "optionalDependencies": {
+    "bonescript-compiler": "0.14.0"
   }
 }

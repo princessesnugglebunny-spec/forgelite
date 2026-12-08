@@ -1,7 +1,7 @@
 /**
  * Thinking-budget control — cap hidden reasoning per call.
  *
- * Ported from smallcode's `src/model/thinking_budget.js`. Reasoning models
+ * Reasoning models
  * (Qwen3, DeepSeek-R1, GPT-5-class) can spend thousands of tokens thinking
  * about a trivial edit, and on a small local window that thinking is paid
  * for twice: once in latency, once in the output cap that then truncates
@@ -58,7 +58,7 @@ export interface ThinkingBudgetRequest {
 
 /**
  * Map a token budget onto a request body, provider by provider (ported from
- * smallcode): Anthropic `thinking.budget_tokens`, OpenAI/OpenRouter
+ * predecessor): Anthropic `thinking.budget_tokens`, OpenAI/OpenRouter
  * `reasoning_effort` tiers, local llama.cpp/LM Studio
  * `chat_template_kwargs.enable_thinking`. Deliberately no-ops for
  * non-reasoning models and for Ollama/cloud shapes that would 400.
