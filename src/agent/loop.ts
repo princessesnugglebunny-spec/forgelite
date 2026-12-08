@@ -12,11 +12,24 @@ import {
   toOllamaMessages,
   blocksFromOllama,
   looksLikeLeakedToolCall,
+  parseTextToolCalls,
 } from './adapter.js'
 import { resolveToolName, normalizeToolInput } from './normalize.js'
 import { deciderEnabled, stopGate } from './decide.js'
 import { bashWriteTargets } from './bashWrites.js'
 import { estimateHistoryTokens, estimateTokens } from './compact.js'
+import { detectProfile } from '../smallmodel/profiles.js'
+import { classifyTask, routingEnabled, toolsForCategory } from '../smallmodel/routing.js'
+import { capToolResult, capOverride } from '../smallmodel/budget.js'
+import { thinkingChatOptions } from '../smallmodel/thinking.js'
+import { ToolTrustTracker } from '../smallmodel/trust.js'
+import { DedupCache, PURE_TOOLS } from '../smallmodel/dedup.js'
+import { QualityMonitor } from '../smallmodel/quality.js'
+import { EarlyStopDetector } from '../smallmodel/earlyStop.js'
+import { adaptTemperature } from '../smallmodel/adaptiveTemp.js'
+import { buildSmallModelContext, hasSmallModelContext } from '../smallmodel/context.js'
+import { relevantEvidenceContext, recordEvidence, summarizeTrace, type TraceStep } from '../smallmodel/evidence.js'
+import { ContractStore, blockers, formatContractStatus } from '../smallmodel/contract.js'
 import type { Tool } from '../tools/types.js'
 import type {
   ForgeLiteMessage,
@@ -117,12 +130,12 @@ function fileStamp(abs: string): string | null {
  */
 function readGuard(name: string, input: unknown, seen: Map<string, string>): string | null {
   if (name === 'run_bash') return bashGuard(input, seen)
-  if (name !== 'edit_file' && name !== 'write_file') return null
+  if (name !== 'edit_file' && name !== 'write_file' && name !== 'patch') return null
   const p = (input as { path?: unknown }).path
   if (typeof p !== 'string' || !p) return null
   let abs: string
   try { abs = confinePath(p) } catch { return null }
-  const verb = name === 'edit_file' ? 'edit' : 'overwrite'
+  const verb = name === 'write_file' ? 'overwrite' : 'edit'
 
   const stamp = seen.get(abs)
   if (stamp === undefined) {
@@ -365,7 +378,7 @@ function markSeen(name: string, input: unknown, seen: Map<string, string>): void
     }
     return
   }
-  if (name !== 'read_file' && name !== 'edit_file' && name !== 'write_file') return
+  if (name !== 'read_file' && name !== 'edit_file' && name !== 'write_file' && name !== 'patch') return
   const p = (input as { path?: unknown }).path
   if (typeof p !== 'string' || !p) return
   try {
@@ -488,6 +501,52 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
   // would let an edit land mid-task and silently change the rules underfoot.
   const projectContext = loadProjectContext(cwd)
 
+  // Small-model hardening (src/smallmodel/, ported from smallcode). The
+  // profile is detected once per run from the model + negotiated window;
+  // every behaviour below is profile/config gated and a no-op for large
+  // frontier models on roomy windows.
+  const profile = detectProfile(model, cappedCtx)
+  const smallCfg = cfg.smallmodel ?? {}
+  // Budget cap applies to small models by default; frontier models keep the
+  // pre-merge behaviour (uncapped results, shedding handles overflow)
+  // unless the user sets an explicit cap in config/env.
+  const explicitCap = capOverride() ?? smallCfg.toolResultCapChars
+  const toolResultCap = explicitCap ?? (profile.smallModel ? profile.toolResultCapChars : 0)
+  const trust = new ToolTrustTracker()
+  const dedup = new DedupCache()
+  const quality = new QualityMonitor()
+  const earlyStop = new EarlyStopDetector()
+  const traceSteps: TraceStep[] = []
+  let contractNudges = 0
+  let greetingNudges = 0
+  let failedTurnStreak = 0
+  let evidenceRecorded = false
+  let pendingQualitySteer = ''
+  const recordRunEvidence = () => {
+    if (evidenceRecorded) return
+    evidenceRecorded = true
+    try {
+      const entry = summarizeTrace(opts.userText, traceSteps, Date.now() - startTime)
+      if (entry) recordEvidence(cwd, entry)
+    } catch { /* evidence never blocks a run */ }
+  }
+  // Bootstrap/knowledge/skills/evidence context, built once per run (the
+  // request is fixed for the run). Empty for plain projects.
+  const smallModelContext = (() => {
+    try {
+      const parts: string[] = []
+      if (hasSmallModelContext(cwd) || process.env.FORGELITE_BOOTSTRAP !== 'false') {
+        const built = buildSmallModelContext(cwd, opts.userText)
+        if (built) parts.push(built)
+      }
+      const past = relevantEvidenceContext(cwd, opts.userText)
+      if (past) parts.push(past)
+      return parts.join('\n\n')
+    } catch {
+      return ''
+    }
+  })()
+
   // UserPromptSubmit sees the message before the model does. A block drops the
   // turn entirely — nothing is appended to history, so a refused prompt leaves
   // no trace for the next turn to be confused by. stdout from a hook that
@@ -558,21 +617,38 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
     // Derived from `mode`, which the user can change mid-run by approving a
     // plan. The model must see the tools it actually has this turn, and a
     // near-miss name must only ever resolve to one of them.
-    const activeTools = opts.toolFilter
+    let activeTools = opts.toolFilter
       ? toolsForMode(mode).filter((t) => opts.toolFilter!(t.name))
       : toolsForMode(mode)
+    // Two-stage routing (smallmodel): narrow to the request's category on
+    // small windows. exit_plan_mode is restored in plan mode — a plan the
+    // model cannot present is a dead end, whatever the category said.
+    if (profile.useTwoStageRouting && smallCfg.routing !== false && routingEnabled()) {
+      const narrowed = toolsForCategory(classifyTask(opts.userText), activeTools, {
+        smallWindow: cappedCtx !== undefined && cappedCtx <= 8192,
+      })
+      activeTools = narrowed
+      if (mode === 'plan' && !activeTools.some((t) => t.name === 'exit_plan_mode')) {
+        const exitTool = toolsForMode('plan').find((t) => t.name === 'exit_plan_mode')
+        if (exitTool) activeTools = [...activeTools, exitTool]
+      }
+    }
+    // Trust decay: tools that keep failing this run leave the schema.
+    activeTools = activeTools.filter((t) => !trust.isDropped(t.name))
     const ollamaTools = toOllamaTools(activeTools)
     const toolNames = activeTools.map((t) => t.name)
     // Built after cappedCtx: the prompt sizes itself to the window we actually
     // negotiated, dropping its optional layer when there is no room to spare.
-    const system = opts.buildSystem
+    const baseSystem = opts.buildSystem
       ? opts.buildSystem(activeTools, mode)
       : buildSystemPrompt(activeTools, cwd, projectContext, cappedCtx, mode)
+    const system = smallModelContext ? `${baseSystem}\n\n${smallModelContext}` : baseSystem
     const windowTokens = cappedCtx ?? DEFAULT_NUM_CTX_CAP
     shedOldToolResults(history, estimateTokens(system), Math.floor(windowTokens * CTX_FILL_LIMIT))
     const promptEstimate = estimateTokens(system) + estimateHistoryTokens(history)
 
     let text = ''
+    let thinkingText = ''
     let tool_calls: Array<{ function: { name: string; arguments: Record<string, unknown> } }> | undefined
     // Reasoning models think THEN answer. Some providers still trickle a few
     // thinking tokens after visible text has begun; surfacing them flips the UI
@@ -592,7 +668,14 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
     if (signal) signal.addEventListener('abort', () => ac.abort(), { once: true })
 
     try {
-      for await (const chunk of chat(model, toOllamaMessages(history, system), ollamaTools, { signal: composedSignal, num_ctx: cappedCtx, num_predict: effort.num_predict, temperature: effort.temperature })) {
+      const thinkingOpts =
+        smallCfg.thinkingBudget !== undefined
+          ? thinkingChatOptions({ ...profile, thinkingBudget: smallCfg.thinkingBudget })
+          : thinkingChatOptions(profile)
+      const turnTemperature = adaptTemperature(effort.temperature, failedTurnStreak, {
+        isRepair: failedTurnStreak > 0,
+      })
+      for await (const chunk of chat(model, toOllamaMessages(history, system), ollamaTools, { signal: composedSignal, num_ctx: cappedCtx, num_predict: effort.num_predict, temperature: turnTemperature, ...thinkingOpts })) {
         if (signal?.aborted) break
         if (chunk.content) {
           text += chunk.content
@@ -614,6 +697,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
           }
         }
         if (chunk.thinking && !emittedText) {
+          thinkingText += chunk.thinking
           yield { type: 'thinking-delta', text: chunk.thinking }
         }
         if (chunk.tool_calls && chunk.tool_calls.length > 0) {
@@ -652,7 +736,19 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
       return history
     }
 
-    const blocks: ContentBlock[] = blocksFromOllama(text, tool_calls, toolNames)
+    // Reasoning fallback (smallmodel): some local servers return the tool
+    // call inside reasoning content while visible content stays empty.
+    // Only substitute when the reasoning text actually parses to calls —
+    // plain thinking must never become assistant prose in history.
+    const reasoningCalls =
+      !text && tool_calls === undefined && thinkingText
+        ? parseTextToolCalls(thinkingText, toolNames)
+        : null
+    const blocks: ContentBlock[] = blocksFromOllama(
+      reasoningCalls && reasoningCalls.calls.length > 0 ? thinkingText : text,
+      tool_calls,
+      toolNames,
+    )
     const tool_uses = blocks.filter((b): b is ToolUse => b.type === 'tool_use')
 
     // Repair names/arguments before anything downstream reads them — the blocks
@@ -660,6 +756,21 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
     // corrected call rather than the model's near-miss.
     for (const repair of repairToolUses(tool_uses, toolNames)) {
       yield { type: 'tool-repair', ...repair }
+    }
+
+    // Quality monitor (smallmodel): advisory steer, NOT a block. The
+    // loop's own guards (unknown-tool errors, identical-call repetition,
+    // loop detection) already handle these paths with better messages and
+    // history pairing; the monitor's signal rides on the first tool result
+    // so the model hears it without changing execution semantics.
+    if (tool_uses.length > 0 && !truncated && profile.smallModel) {
+      const qualitySignal = quality.inspect({
+        text,
+        toolCalls: tool_uses.map((u) => ({ name: u.name, input: u.input })),
+        knownTools: toolNames,
+        aborted: signal?.aborted,
+      })
+      if (qualitySignal) pendingQualitySteer = qualitySignal.injection
     }
 
     // Loop detection runs BEFORE the assistant message is committed to history.
@@ -856,6 +967,46 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
           continue
         }
       }
+      // Greeting regression (smallmodel early-stop): the model lost the
+      // task and offered to help after doing tool work. One nudge back.
+      if (greetingNudges < 1 && toolCallCount > 0) {
+        const greet = earlyStop.checkGreeting(assistantText, true)
+        if (greet) {
+          greetingNudges++
+          history.push({ role: 'user', content: greet.injection })
+          yield { type: 'turn-end', stop_reason: 'tool_use' }
+          continue
+        }
+      }
+      // Definition-of-Done contract gate (smallmodel): an active contract
+      // with pending/failed assertions is not done, whatever the model
+      // claims. Bounded like the judge: two pushes, then the turn ends.
+      if (smallCfg.contractGate !== false && mode !== 'plan' && toolCallCount > 0 && contractNudges < 2) {
+        try {
+          const store = new ContractStore(cwd)
+          const active = store.active()
+          if (active) {
+            const pending = blockers(active)
+            if (pending.length > 0) {
+              contractNudges++
+              yield {
+                type: 'judge-notice',
+                message: `contract "${active.title}" still has ${pending.length} unresolved assertion(s): ${pending.map((a) => a.id).join(', ')}`,
+              }
+              history.push({
+                role: 'user',
+                content:
+                  `You are not done yet — the active Definition-of-Done contract "${active.title}" still has unresolved assertions:\n` +
+                  `${formatContractStatus(active)}\n\n` +
+                  'Verify each remaining assertion, record evidence with contract_assert_pass (or contract_assert_fail if it truly fails), then finish. If an assertion cannot be met, say so plainly instead of claiming done.',
+              })
+              yield { type: 'turn-end', stop_reason: 'tool_use' }
+              continue
+            }
+          }
+        } catch { /* contract machinery failure never traps a turn */ }
+      }
+      recordRunEvidence()
       endedCleanly = true
       yield { type: 'turn-end', stop_reason: 'end_turn' }
       break
@@ -875,10 +1026,15 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
        * that differs from the first and names another way out.
        */
       const note = (r: ToolResultBlock): ToolResultBlock => {
+        // Smallmodel bookkeeping on every funnelled result: evidence trace,
+        // trust decay counters. Cheap and side-effect-free for the result.
+        traceSteps.push({ tool: use.name, args: use.input, result: r.content, isError: r.is_error })
         if (!r.is_error) {
+          trust.recordSuccess(use.name)
           failures.delete(key)
           return r
         }
+        trust.recordFailure(use.name)
         const n = (failures.get(key) ?? 0) + 1
         failures.set(key, n)
         if (n === MAX_IDENTICAL_FAILURES) r.content += escalation(use.name)
@@ -1060,6 +1216,20 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
         continue
       }
 
+      // Dedup (smallmodel): an identical pure call this run answers from
+      // cache instead of re-executing and re-spending the context.
+      const cached = dedup.get(use.name, use.input)
+      if (cached !== undefined) {
+        const r: ToolResultBlock = {
+          type: 'tool_result',
+          tool_use_id: use.id,
+          content: `[cached — identical ${use.name} call already executed this run]\n${cached}`,
+        }
+        results.push(note(r))
+        yield { type: 'tool-result', block: r }
+        continue
+      }
+
       let r: ToolResultBlock
       try {
         const out = await tool.handler(use.input, {
@@ -1091,6 +1261,27 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
         }
       }
       if (!r.is_error) markSeen(use.name, use.input, seenPaths)
+      // Budget cap (smallmodel): one result may not eat the window. Applied
+      // before hooks/evidence so every downstream consumer sees the capped
+      // text the model will actually read next turn.
+      if (toolResultCap > 0) r.content = capToolResult(r.content, toolResultCap, use.name)
+      // Dedup bookkeeping: cache pure successes; any successful side-effect
+      // call invalidates the cache (files may have changed under the reads).
+      if (!r.is_error && PURE_TOOLS.has(use.name)) dedup.set(use.name, use.input, r.content)
+      else if (!r.is_error) dedup.clear()
+      // Patch-spiral tracking for edit-shaped tools (early-stop).
+      if (profile.smallModel && (use.name === 'edit_file' || use.name === 'patch')) {
+        const p = (use.input as { path?: unknown }).path
+        if (typeof p === 'string') {
+          const spiral = earlyStop.recordPatch(
+            p,
+            !r.is_error,
+            (use.input as { old_str?: string }).old_str,
+            (use.input as { new_str?: string }).new_str,
+          )
+          if (spiral) r.content += `\n\n[${spiral.injection}]`
+        }
+      }
       // PostToolUse runs after the call has already landed, so a block here
       // cannot undo it — what it can do is tell the model the result is not
       // acceptable (a formatter rewrote the file, a test gate failed) before it
@@ -1109,6 +1300,30 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
       yield { type: 'tool-result', block: r }
     }
 
+    // Adaptive-temp streak + read-loop detection (smallmodel). A turn with
+    // any tool error feeds the next call's temperature; a run of read-only
+    // turns with no writes gets one early-stop steer appended.
+    failedTurnStreak = results.some((r) => r.is_error) ? failedTurnStreak + 1 : 0
+    {
+      const wroteAnything = results.some((r, i) => {
+        const u = tool_uses[i]
+        return u && !r.is_error && ['edit_file', 'write_file', 'patch'].includes(u.name)
+      })
+      let readSignal: ReturnType<EarlyStopDetector['recordTool']> = null
+      for (const u of tool_uses) {
+        const s = earlyStop.recordTool(u.name, wroteAnything)
+        if (s) readSignal = s
+      }
+      if (readSignal && results.length > 0) {
+        results[results.length - 1].content += `\n\n[${readSignal.injection}]`
+      }
+    }
+
+    if (pendingQualitySteer && results.length > 0) {
+      results[results.length - 1].content += `\n\n[Quality monitor: ${pendingQualitySteer}]`
+      pendingQualitySteer = ''
+    }
+
     const steering = results.length ? (opts.takeSteering?.() ?? []) : []
     if (steering.length) {
       const last = results[results.length - 1]
@@ -1122,6 +1337,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
   }
 
   if (!endedCleanly) {
+    recordRunEvidence()
     yield {
       type: 'error',
       message: `Stopped after ${maxTurns} tool-use turns — the task may be incomplete. Send another message to continue where it left off.`,

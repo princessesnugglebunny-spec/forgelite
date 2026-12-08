@@ -1,5 +1,6 @@
 import { apiKeyFor, type ProviderEntry } from '../config.js'
 import { ModelsUnsupportedError, MODELS_UNSUPPORTED_STATUS, type OllamaMessage, type OllamaTool, type OllamaToolCall, type ChatChunk, type ChatOptions } from './types.js'
+import { applyThinkingBudget } from '../smallmodel/thinking.js'
 
 export const PROVIDER_NAME = 'openai'
 
@@ -173,6 +174,12 @@ export async function* chat(
   if (!noStreamOptions.has(entry.baseUrl)) body.stream_options = { include_usage: true }
   if (oaTools) body.tools = oaTools
   if (opts?.num_predict && opts.num_predict > 0) body.max_tokens = opts.num_predict
+  // Thinking budget (smallmodel): only reasoning families accept the knobs;
+  // applyThinkingBudget no-ops for everything else, including local servers
+  // that would 400 on unknown fields for non-reasoning models.
+  if (opts?.thinkingBudget !== undefined) {
+    applyThinkingBudget(body, { tokens: opts.thinkingBudget, baseUrl: entry.baseUrl, model })
+  }
   if (opts?.format) {
     body.response_format = {
       type: 'json_schema',

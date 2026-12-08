@@ -1,7 +1,17 @@
 import { execa } from 'execa'
 import { spillIfLarge } from './spill.js'
 import { settingsEnv } from '../settings.js'
+import { getShellSession } from '../smallmodel/shellSession.js'
 import type { Tool } from './types.js'
+
+/** Persistent shell is opt-in (see smallmodel/shellSession.ts). */
+function persistentShellEnabled(): boolean {
+  return (
+    process.env.FORGELITE_SHELL_PERSIST === '1' ||
+    process.env.FORGELITE_SHELL_PERSIST === 'true' ||
+    process.env.SMALLCODE_SHELL_PERSIST === 'true'
+  )
+}
 
 interface Input {
   command: string
@@ -47,6 +57,30 @@ export const run_bash: Tool<Input> = {
     required: ['command'],
   },
   handler: async ({ command, timeout_ms }, ctx) => {
+    // Persistent session (opt-in): cd/env persist across calls. The
+    // stateless path below remains the default for its process-group kill.
+    if (persistentShellEnabled() && process.platform !== 'win32') {
+      try {
+        const session = getShellSession(ctx?.run?.cwd ?? process.cwd(), {
+          timeoutMs: timeout_ms ?? 120000,
+          containCwd: process.env.FORGELITE_SHELL_CONTAIN === 'true',
+        })
+        const onAbort = () => session.stop()
+        ctx?.signal?.addEventListener('abort', onAbort, { once: true })
+        try {
+          const res = await session.run(command)
+          const note = res.timedOut ? `\n[Timed out — the persistent shell was reset. Raise timeout_ms for long builds.]` : ''
+          return {
+            content: `${spillIfLarge(res.stdout, 'command output')}\n[exit ${res.exitCode}]${note}`,
+            is_error: res.exitCode !== 0,
+          }
+        } finally {
+          ctx?.signal?.removeEventListener('abort', onAbort)
+        }
+      } catch (err) {
+        return { content: err instanceof Error ? err.message : String(err), is_error: true }
+      }
+    }
     const isWin = process.platform === 'win32'
     const shell = isWin ? 'cmd' : 'bash'
     const shellArgs = isWin ? ['/c', command] : ['-c', command]

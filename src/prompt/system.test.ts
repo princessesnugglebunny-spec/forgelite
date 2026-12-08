@@ -6,6 +6,7 @@ import {
   EXTENDED_MIN_CTX,
 } from './system.js'
 import { TOOLS, toOllamaTools, toolsForMode } from '../tools/registry.js'
+import { toolsForCategory } from '../smallmodel/routing.js'
 import type { ProjectContext } from './context.js'
 
 const CWD = '/home/dev/project'
@@ -20,7 +21,12 @@ describe('prompt budget', () => {
   })
 
   it('leaves the model most of a small window after tool schemas', () => {
-    const overhead = estimateTokens(small()) + estimateTokens(JSON.stringify(toOllamaTools(TOOLS)))
+    // At a 4k window the loop advertises only the small-window core tool
+    // set (src/smallmodel/routing.ts) — that shipped subset, not every
+    // registered tool, is what must leave the model most of the window.
+    const shipped = toolsForCategory('general', TOOLS, { smallWindow: true })
+    const prompt = buildSystemPrompt(shipped, CWD, undefined, 4096)
+    const overhead = estimateTokens(prompt) + estimateTokens(JSON.stringify(toOllamaTools(shipped)))
     expect(overhead).toBeLessThan(4096 * 0.65)
   })
 

@@ -48,6 +48,12 @@ export interface ChatOptions {
   /** Enable model thinking/reasoning. Defaults to true for ollama. */
   think?: boolean
   /**
+   * Token budget for hidden reasoning (smallmodel thinking control). Each
+   * adapter maps it onto its wire knob: Anthropic `budget_tokens`,
+   * OpenAI-compatible `reasoning_effort`, Ollama ignored beyond `think`.
+   */
+  thinkingBudget?: number
+  /**
    * JSON schema the reply must conform to — Ollama's `format`, OpenAI's
    * `response_format: json_schema`. Anthropic has no equivalent that works
    * alongside our streaming/thinking setup, so that adapter ignores it; every

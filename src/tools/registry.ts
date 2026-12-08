@@ -8,6 +8,10 @@ import { grep } from './grep.js'
 import { glob } from './glob.js'
 import { exit_plan_mode } from './exit_plan_mode.js'
 import { task } from './task.js'
+import { patch } from './patch.js'
+import { hybrid_search } from './hybrid_search.js'
+import { contract_create, contract_status, contract_assert_pass, contract_assert_fail, contract_assert_skip } from './contract_tools.js'
+import { bone_compile, bone_check } from './bone.js'
 import { mcpTools, readOnlyMcpToolNames } from '../mcp/registry.js'
 import type { PermissionMode } from '../permissions/policy.js'
 
@@ -21,6 +25,16 @@ export const TOOLS: Tool[] = [
   glob as unknown as Tool,
   task as unknown as Tool,
   exit_plan_mode as unknown as Tool,
+  // Small-model ports from smallcode (see src/smallmodel/):
+  patch as unknown as Tool,
+  hybrid_search as unknown as Tool,
+  contract_create as unknown as Tool,
+  contract_status as unknown as Tool,
+  contract_assert_pass as unknown as Tool,
+  contract_assert_fail as unknown as Tool,
+  contract_assert_skip as unknown as Tool,
+  bone_compile as unknown as Tool,
+  bone_check as unknown as Tool,
 ]
 
 /**
@@ -44,6 +58,7 @@ export function allTools(): Tool[] {
  */
 const PLAN_TOOL_NAMES = new Set([
   'read_file', 'grep', 'glob', 'run_bash', 'task', 'exit_plan_mode',
+  'hybrid_search', 'contract_status', 'bone_check',
 ])
 
 /**

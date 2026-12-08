@@ -270,7 +270,11 @@ export async function* chat(
         // 'summarized'` is opt-in, and without it the ThinkingBlock would sit
         // empty through every pause. Temperature is deliberately not sent —
         // current Claude models reject sampling params alongside thinking.
-        ...(opts?.think === false ? {} : { thinking: { type: 'adaptive', display: 'summarized' } }),
+        ...(opts?.think === false
+          ? {}
+          : opts?.thinkingBudget !== undefined && opts.thinkingBudget > 0
+            ? { thinking: { type: 'enabled', budget_tokens: opts.thinkingBudget } }
+            : { thinking: { type: 'adaptive', display: 'summarized' } }),
       },
       { signal: opts?.signal },
     )

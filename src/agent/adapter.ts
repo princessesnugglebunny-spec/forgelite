@@ -1,6 +1,7 @@
 import type { OllamaMessage } from '../llm/types.js'
 import { resolveToolName } from './normalize.js'
 import type { ForgeLiteMessage, ContentBlock, ToolUse, ToolResultBlock } from './types.js'
+import { parseLiquidToolCalls } from '../smallmodel/liquid.js'
 
 export function mintToolUseId(): string {
   const rand = Math.random().toString(36).slice(2, 14)
@@ -80,6 +81,26 @@ export function parseTextToolCalls(
   const calls: RawToolCall[] = []
   let cleaned = text
 
+  // Liquid AI (`<|tool_call_start|>[func(kw=val)]<|tool_call_end|>`) — llama.cpp
+  // passes LFM2 output through as text. Ported from smallcode; runs first
+  // because its Python-kwargs body is not JSON-esque enough for later passes.
+  const liquid = parseLiquidToolCalls(cleaned)
+  if (liquid.calls.length > 0) {
+    let kept = ''
+    let last = 0
+    let strippedText = ''
+    for (const [start, end] of liquid.ranges) {
+      kept += cleaned.slice(last, start)
+      last = end
+    }
+    strippedText = (kept + cleaned.slice(last)).trim()
+    for (const c of liquid.calls) {
+      const name = resolveToolName(c.name, knownToolNames, false)
+      if (name) calls.push({ function: { name, arguments: c.arguments } })
+    }
+    if (calls.length > 0) cleaned = strippedText
+  }
+
   // Custom `call:NAME{...}` syntax that some local models emit instead of JSON.
   // Handled first because its body is not valid JSON and would otherwise leak
   // into the rendered text verbatim.
@@ -148,10 +169,26 @@ function parseBareJsonCalls(
 function tryParse(raw: string, knownToolNames: string[]): RawToolCall | null {
   const s = raw.trim()
   if (!s.startsWith('{')) return null
+  let obj: Record<string, unknown>
   try {
-    const obj = JSON.parse(s) as Record<string, unknown>
-    const rawName = typeof obj.name === 'string' ? obj.name : typeof obj.tool === 'string' ? obj.tool : undefined
-    const args = (obj.arguments ?? obj.parameters ?? obj.input ?? obj.args ?? {}) as Record<string, unknown>
+    obj = JSON.parse(s) as Record<string, unknown>
+  } catch {
+    // Trailing commas are the commonest JSON slip in small-model output.
+    try {
+      obj = JSON.parse(s.replace(/,(\s*[}\]])/g, '$1')) as Record<string, unknown>
+    } catch {
+      return null
+    }
+  }
+  try {
+    // `{function: {name, arguments}}` envelope (OpenAI sample shape).
+    const fn = obj.function as Record<string, unknown> | undefined
+    if (fn && typeof fn === 'object' && !Array.isArray(fn)) obj = fn
+    const rawName = typeof obj.name === 'string' ? obj.name : typeof obj.tool === 'string' ? obj.tool : typeof obj.tool_name === 'string' ? obj.tool_name : undefined
+    const rawArgs = obj.arguments ?? obj.parameters ?? obj.input ?? obj.args ?? {}
+    const args = (typeof rawArgs === 'string'
+      ? (JSON.parse(rawArgs) as Record<string, unknown>)
+      : rawArgs) as Record<string, unknown>
     if (!rawName) return null
     // Strict resolution (no edit-distance guessing) — this text came out of
     // prose, so a loose match could turn an ordinary sentence into a real call.
@@ -295,6 +332,7 @@ export function looksLikeLeakedToolCall(raw: string, knownToolNames: string[]): 
   if (!text) return false
   if (text.includes(VAL_DELIM)) return true
   if (/<\|?tool_call/i.test(text)) return true
+  if (/tool_?call_?start/i.test(text)) return true
   // `call:NAME{` — but only when NAME is an actual tool, so prose like
   // "I'll call: someone {" can't trip the nudge.
   const callMatch = text.match(/\bcall:\s*(\w+)\s*\{/)

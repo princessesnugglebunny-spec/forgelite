@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs'
 import { join } from 'path'
 import { homedir } from 'os'
+import { compatBaseUrl, compatModel, readLegacyModelConfig } from './smallmodel/envCompat.js'
 
 export type Effort = 'low' | 'medium' | 'high'
 
@@ -88,6 +89,23 @@ export interface Config {
   // Second, much smaller model used as a yes/no judge around the agent loop —
   // currently only the stop gate. Off unless `model` is set. See DeciderConfig.
   decider?: DeciderConfig
+  /**
+   * Small-model hardening (ported from smallcode, src/smallmodel/). Every
+   * field is optional; unset means "auto" (on for small local models).
+   * FORGELITE_* env vars override these at read time in the loop.
+   */
+  smallmodel?: {
+    /** Two-stage tool routing. Default: on for small models. */
+    routing?: boolean
+    /** Max chars one tool result may inline. Default: profile-capped. */
+    toolResultCapChars?: number
+    /** Hidden-thinking token budget. -1 = uncapped, 0 = off. */
+    thinkingBudget?: number
+    /** Persistent shell sessions in run_bash. Default: off (opt-in). */
+    persistentShell?: boolean
+    /** Definition-of-Done contract gate at end of turn. Default: on. */
+    contractGate?: boolean
+  }
   // legacy fields — migrated into `providers` on load
   ollamaHost?: string
   lmstudioHost?: string
@@ -118,7 +136,7 @@ const CONFIG_PATH = join(CONFIG_DIR, 'config.json')
 // working; anything written into config.json overrides these. Every other
 // backend is opt-in via addProvider() — see src/llm/presets.ts.
 function defaultProviders(): Record<string, ProviderEntry> {
-  return {
+  const providers: Record<string, ProviderEntry> = {
     ollama: {
       type: 'ollama',
       baseUrl: process.env.OLLAMA_HOST ?? 'http://localhost:11434',
@@ -129,6 +147,16 @@ function defaultProviders(): Record<string, ProviderEntry> {
       apiKeyEnv: 'LMSTUDIO_API_KEY',
     },
   }
+  // SmallCode compat: FORGELITE_BASE_URL / SMALLCODE_BASE_URL (and the legacy
+  // config files) seed an OpenAI-compatible `local` provider — the llama.cpp
+  // server most migrated setups point at. Only added when actually set, so
+  // default provider lists are unchanged for everyone else.
+  const legacyBase =
+    compatBaseUrl() ?? readLegacyModelConfig(process.cwd()).baseUrl
+  if (legacyBase && !providers.local) {
+    providers.local = { type: 'openai', baseUrl: legacyBase, apiKeyEnv: 'FORGELITE_API_KEY' }
+  }
+  return providers
 }
 
 function migrate(raw: Config): Config {
@@ -136,9 +164,12 @@ function migrate(raw: Config): Config {
   // Fold legacy host fields into the matching default provider.
   if (raw.ollamaHost) providers.ollama = { ...providers.ollama, baseUrl: raw.ollamaHost }
   if (raw.lmstudioHost) providers.lmstudio = { ...providers.lmstudio, baseUrl: raw.lmstudioHost }
+  // SmallCode compat: model from FORGELITE_MODEL/SMALLCODE_MODEL or the
+  // legacy .env/smallcode.toml files, only when config.json names none.
+  const compatDefault = raw.model ? undefined : compatModel() ?? readLegacyModelConfig(process.cwd()).model
   return {
-    model: raw.model,
-    provider: raw.provider,
+    model: raw.model ?? compatDefault,
+    provider: raw.provider ?? (compatDefault && providers.local ? 'local' : raw.provider),
     effort: raw.effort,
     providers,
     modelContexts: raw.modelContexts,
@@ -146,6 +177,7 @@ function migrate(raw: Config): Config {
     numCtxCap: raw.numCtxCap,
     maxTurns: raw.maxTurns,
     decider: raw.decider,
+    smallmodel: raw.smallmodel,
   }
 }
 
