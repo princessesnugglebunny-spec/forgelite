@@ -60,7 +60,7 @@ describe('collectCopyText', () => {
   it('copies the whole conversation with tool output inline', () => {
     const all = collectCopyText(messages, 'all')!
     expect(all).toContain('> read the file')
-    expect(all).toContain('miii: here it is')
+    expect(all).toContain('ForgeLite: here it is')
     expect(all).toContain('[tool output]\nfile body')
   })
 

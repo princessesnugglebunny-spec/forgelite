@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 
-const root = mkdtempSync(join(tmpdir(), 'miii-trust-'))
+const root = mkdtempSync(join(tmpdir(), 'ForgeLite-trust-'))
 const home = join(root, 'home')
 const project = join(root, 'project')
 const originalHome = process.env.HOME
@@ -15,8 +15,8 @@ const { loadSettings, invalidateSettings, settingsEnv, settingsDenyRules, defaul
 const { loadRules, addRules, check } = await import('./permissions/policy.js')
 
 function write(name: string, body: unknown) {
-  mkdirSync(join(project, '.miii'), { recursive: true })
-  writeFileSync(join(project, '.miii', name), JSON.stringify(body))
+  mkdirSync(join(project, '.forgelite'), { recursive: true })
+  writeFileSync(join(project, '.forgelite', name), JSON.stringify(body))
   invalidateSettings()
 }
 
@@ -100,9 +100,9 @@ describe('folder trust', () => {
     expect(isProjectTrusted(project)).toBe(false)
   })
 
-  it('stays trusted after miii writes its own "always" rule', () => {
+  it('stays trusted after ForgeLite writes its own "always" rule', () => {
     addRules('run_bash', ['npm test'])
-    expect(existsSync(join(project, '.miii', 'permissions.json'))).toBe(true)
+    expect(existsSync(join(project, '.forgelite', 'permissions.json'))).toBe(true)
     expect(isProjectTrusted(project)).toBe(true)
     addRules('run_bash', ['npm run build'])
     expect(isProjectTrusted(project)).toBe(true)

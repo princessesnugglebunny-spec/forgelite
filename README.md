@@ -1,4 +1,4 @@
-<h1 align="center">miii — open-source AI coding agent for your terminal</h1>
+<h1 align="center">ForgeLite — open-source AI coding agent for your terminal</h1>
 
 <p align="center">
   <strong>A free, local-first alternative to Claude Code, Cursor and GitHub Copilot.</strong><br>
@@ -7,21 +7,21 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/miii-agent"><img src="https://img.shields.io/npm/v/miii-agent" alt="miii-agent npm version"></a>
+  <a href="https://www.npmjs.com/package/forgelite"><img src="https://img.shields.io/npm/v/forgelite" alt="forgelite npm version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" alt="requires Node 18 or newer"></a>
   <img src="https://img.shields.io/badge/providers-14%2B-8A2BE2" alt="14+ LLM providers">
   <img src="https://img.shields.io/badge/Made%20in-India%20%F0%9F%87%AE%F0%9F%87%B3-FF9933" alt="Made in India">
-  <a href="https://github.com/sponsors/maruakshay"><img src="https://img.shields.io/github/sponsors/maruakshay?label=sponsor&logo=githubsponsors&color=EA4AAA" alt="Sponsor miii on GitHub"></a>
+  <a href="https://github.com/sponsors/forgelite"><img src="https://img.shields.io/github/sponsors/forgelite?label=sponsor&logo=githubsponsors&color=EA4AAA" alt="Sponsor ForgeLite on GitHub"></a>
 </p>
 
 <p align="center">
-  <img src="demo4.gif" alt="miii AI coding agent editing code in the terminal with a local LLM via Ollama">
+  <img src="demo4.gif" alt="ForgeLite AI coding agent editing code in the terminal with a local LLM via Ollama">
 </p>
 
 <p align="center"><em>Apna code, apna model, apni marzi.</em> · Free forever · Made in India 🇮🇳</p>
 
-## Why miii?
+## Why ForgeLite?
 
 - **Free and open source.** MIT-licensed, with no account, subscription or paid tier.
 - **Any LLM, one CLI.** 14+ providers, and you can switch mid-session with `/provider`.
@@ -31,19 +31,19 @@
 ## Quick start
 
 ```bash
-npm i -g miii-agent
+npm i -g forgelite
 ```
 
 **Local, offline LLM (free):**
 ```bash
 ollama pull qwen3-coder:30b
-miii
+ForgeLite
 ```
 
 **Hosted model (uses keys you already have, like `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`):**
 ```bash
-miii provider add gemini
-miii
+ForgeLite provider add gemini
+ForgeLite
 ```
 
 Then ask it to do things:
@@ -53,10 +53,10 @@ Then ask it to do things:
 > why are my tests failing in utils/parser.ts
 ```
 
-**Prefer a browser?** `miii web` opens a desktop-style chat UI with the same agent, sessions and permission rules. It only listens on `localhost` and needs a one-time key to connect.
+**Prefer a browser?** `ForgeLite web` opens a desktop-style chat UI with the same agent, sessions and permission rules. It only listens on `localhost` and needs a one-time key to connect.
 
 > [!TIP]
-> **Windows:** `irm https://raw.githubusercontent.com/maruakshay/miii-cli/main/install.ps1 | iex` (needs Node 18+).
+> **Windows:** `irm https://raw.githubusercontent.com/forgelite/ForgeLite-cli/main/install.ps1 | iex` (needs Node 18+).
 
 ## Supported LLM providers
 
@@ -64,19 +64,19 @@ Then ask it to do things:
 | :--- | :--- |
 | Anthropic Claude · OpenAI GPT · Google Gemini · DeepSeek · Mistral · Groq · Cerebras · xAI Grok · OpenRouter · Together | Ollama · LM Studio · llama.cpp · vLLM |
 
-Tool calling is what makes an agent usable. `qwen3-coder` and `devstral` are trained for it, and miii repairs malformed tool calls from other models.
+Tool calling is what makes an agent usable. `qwen3-coder` and `devstral` are trained for it, and ForgeLite repairs malformed tool calls from other models.
 
 ## Features
 
 - **📋 Plan mode.** `/plan` researches your code read-only and proposes a plan. Nothing is written until you approve it.
 - **🎯 Turn receipts.** Each turn ends with ✓, a coloured `+42 −10` diffstat and the test result, and a running total of changes stays on screen.
-- **🔁 Fix until green.** `miii fix` runs your tests, fixes what fails and repeats until they pass. Attempts that don't help are rolled back.
+- **🔁 Fix until green.** `ForgeLite fix` runs your tests, fixes what fails and repeats until they pass. Attempts that don't help are rolled back.
 - **⚖️ Done-check.** A second, smaller model checks the work is really finished before the agent stops.
 - **⟲ Rewind and checkpoints.** Undo the agent's file changes and the conversation together.
 - **⚡ Mid-turn steering.** Type corrections while the agent runs, and it picks them up on its next step.
 - **🔔 Notifications.** The terminal rings when a long turn finishes or needs your approval.
 - **🧩 Subagents, MCP and hooks.** Delegate searches, connect GitHub or Postgres over the Model Context Protocol, and run shell hooks on tool events.
-- **🖥️ Headless mode for CI.** `miii -p "prompt"` lets you script it, pipe in `git diff`, or run it in CI/CD pipelines.
+- **🖥️ Headless mode for CI.** `ForgeLite -p "prompt"` lets you script it, pipe in `git diff`, or run it in CI/CD pipelines.
 
 <details>
 <summary><strong>All slash commands</strong></summary>
@@ -110,15 +110,15 @@ Apple Silicon works well, since unified memory counts as VRAM.
 ## FAQ
 
 <details>
-<summary><strong>Is miii a free alternative to Claude Code and Cursor?</strong></summary>
+<summary><strong>Is ForgeLite a free alternative to Claude Code and Cursor?</strong></summary>
 
-Yes. miii gives you the same plan → edit → run → verify workflow, MIT-licensed and with no subscription. You only pay your model provider, or nothing if you run a local model.
+Yes. ForgeLite gives you the same plan → edit → run → verify workflow, MIT-licensed and with no subscription. You only pay your model provider, or nothing if you run a local model.
 </details>
 
 <details>
-<summary><strong>Does miii work offline?</strong></summary>
+<summary><strong>Does ForgeLite work offline?</strong></summary>
 
-Yes. With Ollama, LM Studio, llama.cpp or vLLM, everything stays on your machine. That suits air-gapped work, code under NDA, or a flight with no wifi. The only call miii makes by itself is an npm version check.
+Yes. With Ollama, LM Studio, llama.cpp or vLLM, everything stays on your machine. That suits air-gapped work, code under NDA, or a flight with no wifi. The only call ForgeLite makes by itself is an npm version check.
 </details>
 
 <details>
@@ -135,13 +135,13 @@ No. Any laptop works with a hosted provider. For local models a GPU helps: `qwen
 
 ## Sponsor and contribute
 
-miii is built independently in India. Sponsorship pays for the GPU time and API costs of testing it against every model. You can sponsor through [GitHub Sponsors](https://github.com/sponsors/maruakshay).
+ForgeLite is built independently in India. Sponsorship pays for the GPU time and API costs of testing it against every model. You can sponsor through [GitHub Sponsors](https://github.com/sponsors/forgelite).
 
 Issues and PRs are welcome. The web UI lives in `web/` (React, Vite, Tailwind), and `npm run dev:web` starts it.
 
 ---
 
 <p align="center">
-  <strong>⭐ Star miii if you think great coding tools should be free for everyone.</strong><br>
-  <sub>MIT © <a href="https://github.com/maruakshay">maruakshay</a></sub>
+  <strong>⭐ Star ForgeLite if you think great coding tools should be free for everyone.</strong><br>
+  <sub>MIT © <a href="https://github.com/forgelite">forgelite</a></sub>
 </p>

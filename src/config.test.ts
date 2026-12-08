@@ -9,15 +9,15 @@ let realHome: string | undefined
 // CONFIG_PATH is resolved from homedir() at import time, so HOME must point at
 // the temp dir before config.ts loads — hence a fresh module per test.
 async function loadWith(raw: unknown) {
-  mkdirSync(join(home, '.miii'), { recursive: true })
-  writeFileSync(join(home, '.miii', 'config.json'), JSON.stringify(raw))
+  mkdirSync(join(home, '.forgelite'), { recursive: true })
+  writeFileSync(join(home, '.forgelite', 'config.json'), JSON.stringify(raw))
   vi.resetModules()
   const { loadConfig } = await import('./config.js')
   return loadConfig()
 }
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'miii-home-'))
+  home = mkdtempSync(join(tmpdir(), 'ForgeLite-home-'))
   realHome = process.env.HOME
   process.env.HOME = home
 })

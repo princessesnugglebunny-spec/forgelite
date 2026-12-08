@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
  * scroll — viewport scroll position for the chat transcript.
  *
  * The transcript is rendered into a fixed-height clipped viewport (ChatView)
- * rather than the terminal's own scrollback, so miii owns scrolling: the mouse
+ * rather than the terminal's own scrollback, so ForgeLite owns scrolling: the mouse
  * wheel and pageup/pagedown move this offset. Module-level store + subscriber
  * set, mirroring toolExpand, so the input handler can scroll without threading
  * state through the tree.

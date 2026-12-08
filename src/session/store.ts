@@ -1,12 +1,12 @@
 /**
  * Session store — Claude Code-style persistent chat sessions.
  *
- * Sessions live globally under `~/.miii/projects/<encoded-cwd>/session/`,
+ * Sessions live globally under `~/.forgelite/projects/<encoded-cwd>/session/`,
  * keyed by the project directory (like Claude Code) so each project keeps its
  * own history without writing into the project tree. Each session is an
  * append-style JSONL file at `<dir>/<id>.jsonl`:
  *   line 1   → { type: 'meta', ...SessionMeta }
- *   line 2.. → { type: 'message', message: MiiMessage }
+ *   line 2.. → { type: 'message', message: ForgeLiteMessage }
  *
  * Sessions auto-save every turn; the title is an LLM summary of the user's
  * first message; `/resume` lists and reloads them.
@@ -16,7 +16,7 @@ import { join } from 'path'
 import { homedir } from 'os'
 import { randomUUID } from 'crypto'
 import { chat } from '../llm/client.js'
-import type { MiiMessage } from '../agent/types.js'
+import type { ForgeLiteMessage } from '../agent/types.js'
 import type { ChatMessage } from '../ui/types.js'
 
 /** Encode the cwd into a single dir-safe segment, Claude Code-style. */
@@ -24,7 +24,7 @@ function encodeProjectDir(cwd: string): string {
   return cwd.replace(/[:/\\]+/g, '-').replace(/^-+/, '')
 }
 
-const SESSION_DIR = join(homedir(), '.miii', 'projects', encodeProjectDir(process.cwd()), 'session')
+const SESSION_DIR = join(homedir(), '.forgelite', 'projects', encodeProjectDir(process.cwd()), 'session')
 
 export interface SessionMeta {
   id: string
@@ -36,7 +36,7 @@ export interface SessionMeta {
 }
 
 type MetaLine = { type: 'meta' } & SessionMeta
-type MessageLine = { type: 'message'; message: MiiMessage }
+type MessageLine = { type: 'message'; message: ForgeLiteMessage }
 
 export function newSessionId(): string {
   return randomUUID()
@@ -46,8 +46,8 @@ function sessionPath(id: string): string {
   return join(SESSION_DIR, `${id}.jsonl`)
 }
 
-/** Flatten a MiiMessage's content (string or blocks) to plain text. */
-function messageText(m: MiiMessage): string {
+/** Flatten a ForgeLiteMessage's content (string or blocks) to plain text. */
+function messageText(m: ForgeLiteMessage): string {
   if (typeof m.content === 'string') return m.content
   return m.content
     .map((b) => {
@@ -59,7 +59,7 @@ function messageText(m: MiiMessage): string {
     .join(' ')
 }
 
-function firstUserText(messages: MiiMessage[]): string {
+function firstUserText(messages: ForgeLiteMessage[]): string {
   const first = messages.find((m) => m.role === 'user')
   if (!first) return 'untitled'
   return flattenForTitle(messageText(first)).slice(0, 80) || 'untitled'
@@ -84,7 +84,7 @@ function readMeta(id: string): SessionMeta | null {
  * Preserves createdAt and any existing title across saves; pass `title` to
  * override with an LLM summary.
  */
-export function persistSession(id: string, messages: MiiMessage[], title?: string): void {
+export function persistSession(id: string, messages: ForgeLiteMessage[], title?: string): void {
   if (!messages.length) return
   mkdirSync(SESSION_DIR, { recursive: true })
 
@@ -140,10 +140,10 @@ export function deleteSession(id: string): void {
 }
 
 /** Load a session's full message history. */
-export function loadSession(id: string): MiiMessage[] {
+export function loadSession(id: string): ForgeLiteMessage[] {
   try {
     const raw = readFileSync(sessionPath(id), 'utf-8')
-    const messages: MiiMessage[] = []
+    const messages: ForgeLiteMessage[] = []
     for (const line of raw.split('\n')) {
       if (!line.trim()) continue
       const parsed = JSON.parse(line) as MetaLine | MessageLine
@@ -156,11 +156,11 @@ export function loadSession(id: string): MiiMessage[] {
 }
 
 /**
- * Rebuild display messages (ChatMessage[]) from agent history (MiiMessage[]).
+ * Rebuild display messages (ChatMessage[]) from agent history (ForgeLiteMessage[]).
  * Pairs assistant tool_use blocks with the tool_result blocks that follow in
  * the next user message, mirroring the live renderer.
  */
-export function toDisplayMessages(history: MiiMessage[]): ChatMessage[] {
+export function toDisplayMessages(history: ForgeLiteMessage[]): ChatMessage[] {
   const out: ChatMessage[] = []
   for (const m of history) {
     if (m.role === 'system') continue
@@ -232,7 +232,7 @@ function looksLikeJunkTitle(title: string): boolean {
  */
 export async function summarizeConversation(
   model: string,
-  messages: MiiMessage[],
+  messages: ForgeLiteMessage[],
 ): Promise<string> {
   // Build "User: …\nAssistant: …" from the first user turn + first reply.
   const parts: string[] = []

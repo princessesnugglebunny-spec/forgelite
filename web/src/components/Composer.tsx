@@ -139,7 +139,7 @@ export function Composer({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
           onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); void addFiles(e.clipboardData.files) } }}
-          placeholder={state.busy ? 'Add a message — miii reads it at its next step' : 'Describe a task, or type / for commands'}
+          placeholder={state.busy ? 'Add a message — ForgeLite reads it at its next step' : 'Describe a task, or type / for commands'}
           className="field-sizing-content max-h-60 min-h-6 resize-none bg-transparent text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
         />
         <div className="flex items-center justify-between gap-2">

@@ -1,7 +1,7 @@
 /**
  * The web UI's agent runtime — what useAgentRunner is to the TUI, without React.
  *
- * One of these lives for the whole `miii web` process and owns the running
+ * One of these lives for the whole `ForgeLite web` process and owns the running
  * session: its history, the display transcript, the permission prompt waiting
  * on an answer, the mode. Browsers are views onto it. Every change is pushed to
  * each connected tab as an event, and a tab that connects late (or reloads
@@ -36,7 +36,7 @@ import { INIT_PROMPT, reviewPrompt, contextReport, costReport, mcpReport, agents
 import { mcpStatus } from '../mcp/registry.js'
 import type { FileDiff } from '../diff.js'
 import type { TurnSummary } from '../ui/types.js'
-import type { MiiMessage } from '../agent/types.js'
+import type { ForgeLiteMessage } from '../agent/types.js'
 
 /** Live updates to a streaming message are batched to this interval. */
 const FLUSH_MS = 60
@@ -60,7 +60,7 @@ export interface WebTool {
 
 export interface WebMessage {
   id: number
-  /** `notice` is miii talking, not the model: a mode change, a report, a hook warning. */
+  /** `notice` is ForgeLite talking, not the model: a mode change, a report, a hook warning. */
   role: 'user' | 'assistant' | 'notice'
   content: string
   thinking?: string
@@ -137,7 +137,7 @@ function webTool(id: string, name: string, input: Record<string, unknown>): WebT
 }
 
 /** Resumed history → web messages. Thinking and timings are not stored, so they are absent. */
-export function historyToWeb(history: MiiMessage[], nextId: () => number): WebMessage[] {
+export function historyToWeb(history: ForgeLiteMessage[], nextId: () => number): WebMessage[] {
   // toDisplayMessages keeps exactly the user entries that carry text, in order,
   // so their history indices line up with its user messages one for one.
   const turns = history.flatMap((m, i) => (m.role === 'user' && userText(m).trim() ? [i] : []))
@@ -155,7 +155,7 @@ export function historyToWeb(history: MiiMessage[], nextId: () => number): WebMe
   })
 }
 
-function userText(m: MiiMessage): string {
+function userText(m: ForgeLiteMessage): string {
   if (typeof m.content === 'string') return m.content
   return m.content.map((b) => (b.type === 'text' ? b.text : '')).join('')
 }
@@ -167,7 +167,7 @@ export class WebAgent {
   private nextId = () => ++this.seq
 
   private sessionId: string
-  private history: MiiMessage[] = []
+  private history: ForgeLiteMessage[] = []
   private messages: WebMessage[] = []
   private title = ''
   private titled = new Set<string>()

@@ -3,6 +3,6 @@
 *.log
 .DS_Store
 .claude
-.miii/permissions.json
-.miii/output
+.forgelite/permissions.json
+.forgelite/output
 .vitest-*

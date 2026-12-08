@@ -4,7 +4,7 @@ import { join } from 'path'
 import { tmpdir } from 'os'
 import { confinePath } from './paths.js'
 
-const root = mkdtempSync(join(tmpdir(), 'miii-paths-'))
+const root = mkdtempSync(join(tmpdir(), 'ForgeLite-paths-'))
 const project = join(root, 'project')
 const outside = join(root, 'outside')
 const originalCwd = process.cwd()

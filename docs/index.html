@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>miii — local-first AI coding agent for your terminal</title>
-<meta name="description" content="miii is a local-first AI coding agent that lives in your terminal. Powered by Ollama. Your code never leaves your machine. No API keys. No cloud." />
-<meta property="og:title" content="miii — local-first AI coding agent" />
+<title>ForgeLite — local-first AI coding agent for your terminal</title>
+<meta name="description" content="ForgeLite is a local-first AI coding agent that lives in your terminal. Powered by Ollama. Your code never leaves your machine. No API keys. No cloud." />
+<meta property="og:title" content="ForgeLite — local-first AI coding agent" />
 <meta property="og:description" content="Cursor and Claude Code, but local. An offline AI pair-programmer in your terminal, powered by Ollama. Private by default, free forever." />
 <meta property="og:type" content="website" />
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
@@ -319,12 +319,12 @@
 <div class="toast" role="status" aria-live="polite"></div>
 
 <a class="announce" href="#web">
-  <span class="pill">New</span>miii now works in your browser too — a desktop-style app like Claude Desktop. Run <code>miii web</code><span class="go">See it ›</span>
+  <span class="pill">New</span>ForgeLite now works in your browser too — a desktop-style app like Claude Desktop. Run <code>ForgeLite web</code><span class="go">See it ›</span>
 </a>
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#">miii</a>
+    <a class="brand" href="#">ForgeLite</a>
     <div class="links">
       <a href="#advantage">Why local</a>
       <a href="#start">Quick start</a>
@@ -332,7 +332,7 @@
       <a href="#commands">Commands</a>
       <a href="#updates">Updates</a>
       <a href="#faq">FAQ</a>
-      <a class="gh" href="https://github.com/maruakshay/miii-cli">GitHub</a>
+      <a class="gh" href="https://forgelite.local">GitHub</a>
     </div>
   </div>
 </nav>
@@ -344,8 +344,8 @@
     <p class="sub">A professional-grade coding agent for your terminal or your browser — it plans, reads, writes and verifies code. Bring your own keys (Claude, GPT, Gemini, DeepSeek) or run it 100% locally on your GPU.</p>
     <p class="motto">Apna code, apna model, apni marzi.</p>
     <div class="cta">
-      <button class="btn primary" type="button" data-copy="npm i -g miii-agent" title="Click to copy">npm i -g miii-agent <span class="hint">copy</span></button>
-      <a class="more" href="https://github.com/maruakshay/miii-cli">View on GitHub</a>
+      <button class="btn primary" type="button" data-copy="npm i -g forgelite" title="Click to copy">npm i -g forgelite <span class="hint">copy</span></button>
+      <a class="more" href="https://forgelite.local">View on GitHub</a>
     </div>
   </div>
 </header>
@@ -354,7 +354,7 @@
   <div class="win">
     <div class="win-bar">
       <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="name">miii — zsh</span>
+      <span class="name">ForgeLite — zsh</span>
       <button class="replay" type="button" id="term-replay" aria-label="Replay demo">↻ replay</button>
     </div>
     <div class="win-tabs" role="tablist" aria-label="Demo scenarios" id="term-tabs"></div>
@@ -371,14 +371,14 @@
 <section id="advantage">
   <div class="wrap">
     <div class="head reveal">
-      <h2>Most AI tools rent you a cloud.<br />miii uses your machine.</h2>
+      <h2>Most AI tools rent you a cloud.<br />ForgeLite uses your machine.</h2>
       <p class="lead">The model runs on your GPU. Nothing is metered, nothing is uploaded, and it keeps working with the wifi off.</p>
     </div>
     <div class="bento reveal">
       <div class="tile s4 r2 hero-tile">
         <p class="eyebrow">Private by default</p>
         <h3>Your code never leaves your machine.</h3>
-        <p>Cloud agents ask you to trust your codebase to someone else's server. miii talks to a model on localhost, so nothing touches the wire.</p>
+        <p>Cloud agents ask you to trust your codebase to someone else's server. ForgeLite talks to a model on localhost, so nothing touches the wire.</p>
         <div class="foot flow"><span>your repo</span><i>→</i><span>localhost:11434</span><i>→</i><span>your GPU</span></div>
       </div>
       <div class="tile s2">
@@ -401,7 +401,7 @@
         <p class="eyebrow">Permission-gated</p>
         <h3>You approve every change.</h3>
         <p>Every write and shell command asks first, and file tools stay inside your workspace. "Always" rules are saved per project.</p>
-        <div class="foot tags"><code>.miii/permissions.json</code></div>
+        <div class="foot tags"><code>.forgelite/permissions.json</code></div>
       </div>
       <div class="tile s2">
         <p class="eyebrow">Runs on</p>
@@ -420,7 +420,7 @@
       <div class="tile s2">
         <p class="eyebrow">Model doctor</p>
         <h3>Know which model works.</h3>
-        <p><code>miii doctor</code> tests your local models on real engineering tasks.</p>
+        <p><code>ForgeLite doctor</code> tests your local models on real engineering tasks.</p>
       </div>
     </div>
   </div>
@@ -445,18 +445,18 @@
       </div>
       <div class="tile s2">
         <div class="step-n">2</div>
-        <h3 class="step-t">Install miii</h3>
+        <h3 class="step-t">Install ForgeLite</h3>
         <div class="seg" role="tablist" aria-label="Install method" id="install-tabs">
           <button type="button" role="tab" data-install="npm" aria-selected="true">npm</button>
           <button type="button" role="tab" data-install="sh" aria-selected="false">macOS / Linux</button>
           <button type="button" role="tab" data-install="ps" aria-selected="false">Windows</button>
         </div>
-        <div class="code"><pre id="install-cmd">npm install -g miii-agent</pre></div>
+        <div class="code"><pre id="install-cmd">npm install -g forgelite</pre></div>
       </div>
       <div class="tile s2">
         <div class="step-n">3</div>
         <h3 class="step-t">Talk to it</h3>
-        <div class="code"><pre data-copy="miii"><span class="p">miii</span>
+        <div class="code"><pre data-copy="ForgeLite"><span class="p">ForgeLite</span>
 <span class="c">&gt;</span> @src/server.ts add rate limiting
 <span class="c">&gt;</span> why are my tests failing?</pre></div>
       </div>
@@ -467,7 +467,7 @@
 <section id="web">
   <div class="wrap">
     <div class="head reveal">
-      <h2>Rather have a window?<br /><code>miii web</code></h2>
+      <h2>Rather have a window?<br /><code>ForgeLite web</code></h2>
       <p class="lead">The same agent in a desktop-style app in your browser — for when you'd rather click than type. Same sessions, same models, same permission rules as the terminal.</p>
     </div>
     <div class="bento reveal">
@@ -479,7 +479,7 @@
           <div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">localhost:4747</span></div>
           <div class="app-mock">
             <div class="app-side">
-              <div class="logo"><b>m</b>miii</div>
+              <div class="logo"><b>m</b>ForgeLite</div>
               <div class="new">＋ New chat</div>
               <div class="chat on">Fix the add function</div>
               <div class="chat">Add rate limiting</div>
@@ -503,13 +503,13 @@
         <p class="eyebrow">One command</p>
         <h3>Open it from any project.</h3>
         <p>It starts a local server and opens your browser. Add <code>--port</code>, <code>--no-open</code> or <code>-c</code> to resume your last chat.</p>
-        <div class="code foot"><pre data-copy="miii web"><span class="p">miii web</span>
-<span class="c"># or: miii --web</span></pre></div>
+        <div class="code foot"><pre data-copy="ForgeLite web"><span class="p">ForgeLite web</span>
+<span class="c"># or: ForgeLite --web</span></pre></div>
       </div>
       <div class="tile s2">
         <p class="eyebrow">Locked to your machine</p>
         <h3>Yours alone.</h3>
-        <p>It listens on localhost only, and every request needs the one-time key in the link miii prints. Other sites can't reach it.</p>
+        <p>It listens on localhost only, and every request needs the one-time key in the link ForgeLite prints. Other sites can't reach it.</p>
         <div class="foot tags"><code>127.0.0.1</code><code>#token=…</code></div>
       </div>
     </div>
@@ -520,7 +520,7 @@
   <div class="wrap">
     <div class="head center reveal">
       <h2>Everything is a <code>/</code> away.</h2>
-      <p class="lead">The same command list you get inside miii. Type to filter, then press enter or click to copy. Press <kbd>/</kbd> anywhere on this page to jump here.</p>
+      <p class="lead">The same command list you get inside ForgeLite. Type to filter, then press enter or click to copy. Press <kbd>/</kbd> anywhere on this page to jump here.</p>
     </div>
     <div class="palette reveal">
       <div class="palette-search">
@@ -538,7 +538,7 @@
   <div class="wrap">
     <div class="head reveal">
       <h2>What's new.</h2>
-      <p class="lead">Read live from <a href="https://github.com/maruakshay/miii-cli/blob/main/CHANGELOG.md">CHANGELOG.md</a> every time the page loads.</p>
+      <p class="lead">Read live from <a href="https://forgelite.local/blob/main/CHANGELOG.md">CHANGELOG.md</a> every time the page loads.</p>
     </div>
     <div class="reveal">
       <div class="ch-controls">
@@ -552,7 +552,7 @@
       <div class="timeline" id="timeline" aria-live="polite">
         <p class="ch-status">Loading releases…</p>
       </div>
-      <p class="ch-more"><a class="more" href="https://github.com/maruakshay/miii-cli/blob/main/CHANGELOG.md">Full changelog</a></p>
+      <p class="ch-more"><a class="more" href="https://forgelite.local/blob/main/CHANGELOG.md">Full changelog</a></p>
     </div>
   </div>
 </section>
@@ -563,12 +563,12 @@
       <h2>Questions.</h2>
     </div>
     <div class="faq reveal">
-      <details><summary>Is miii really free?</summary><p>Yes. miii is MIT-licensed with no paid tier, no account and no sign-up. With a local model you pay nothing at all.</p></details>
-      <details><summary>Is my code ever uploaded?</summary><p>With a local provider, your code only ever travels to <code>localhost</code>. No telemetry and no analytics — the one outbound call miii makes on its own is a version check against <code>registry.npmjs.org</code>, which carries nothing but the package name.</p></details>
+      <details><summary>Is ForgeLite really free?</summary><p>Yes. ForgeLite is MIT-licensed with no paid tier, no account and no sign-up. With a local model you pay nothing at all.</p></details>
+      <details><summary>Is my code ever uploaded?</summary><p>With a local provider, your code only ever travels to <code>localhost</code>. No telemetry and no analytics — the one outbound call ForgeLite makes on its own is a version check against <code>registry.npmjs.org</code>, which carries nothing but the package name.</p></details>
       <details><summary>Can it break my repo?</summary><p>Every write and every shell command asks first, and file tools are confined to the working directory. When something does go wrong, <code>/rewind</code> puts the files and the conversation back.</p></details>
-      <details><summary>Is there a desktop or web app?</summary><p>Yes — run <code>miii web</code> in any project and it opens in your browser: a chat sidebar, streaming replies, real diffs and one-click approvals. It's the same agent and sessions as the terminal, served only on <code>localhost</code>, and every request needs the key in the link it prints.</p></details>
+      <details><summary>Is there a desktop or web app?</summary><p>Yes — run <code>ForgeLite web</code> in any project and it opens in your browser: a chat sidebar, streaming replies, real diffs and one-click approvals. It's the same agent and sessions as the terminal, served only on <code>localhost</code>, and every request needs the key in the link it prints.</p></details>
       <details><summary>Do I need a GPU?</summary><p>For fully local models you want one — <code>qwen2.5-coder:3b</code> runs on CPU, but it will be slow and need more hand-holding. Apple Silicon works well: unified memory counts as VRAM here.</p></details>
-      <details><summary>Why not just use Claude Code or Cursor?</summary><p>Use them if you can. miii is for when you want the same workflow without being tied to one vendor or one subscription — or you need to go fully offline for air-gapped work, NDA'd code, or a flight with no wifi.</p></details>
+      <details><summary>Why not just use Claude Code or Cursor?</summary><p>Use them if you can. ForgeLite is for when you want the same workflow without being tied to one vendor or one subscription — or you need to go fully offline for air-gapped work, NDA'd code, or a flight with no wifi.</p></details>
     </div>
   </div>
 </section>
@@ -578,16 +578,16 @@
     <h2>Own your tools.</h2>
     <p class="lead" style="margin: 0 auto;">No keys, no billing, no cloud. A coding agent in your terminal in under a minute.</p>
     <div class="cta">
-      <button class="btn primary" type="button" data-copy="npm i -g miii-agent" title="Click to copy">npm i -g miii-agent <span class="hint">copy</span></button>
-      <a class="more" href="https://github.com/maruakshay/miii-cli">Star on GitHub</a>
+      <button class="btn primary" type="button" data-copy="npm i -g forgelite" title="Click to copy">npm i -g forgelite <span class="hint">copy</span></button>
+      <a class="more" href="https://forgelite.local">Star on GitHub</a>
     </div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>miii — built for engineers who'd rather own their tools than rent them.</span>
-    <span>MIT © <a href="https://github.com/maruakshay">maruakshay</a> · <a href="https://www.npmjs.com/package/miii-agent">npm</a> · <a href="https://github.com/maruakshay/miii-cli">GitHub</a></span>
+    <span>ForgeLite — built for engineers who'd rather own their tools than rent them.</span>
+    <span>MIT © <a href="https://github.com/forgelite">forgelite</a> · <a href="https://www.npmjs.com/package/forgelite">npm</a> · <a href="https://forgelite.local">GitHub</a></span>
   </div>
 </footer>
 
@@ -665,8 +665,8 @@ document.querySelectorAll(".code").forEach((wrap) => {
       ],
     },
     fix: {
-      label: "miii fix",
-      input: "$ miii fix",
+      label: "ForgeLite fix",
+      input: "$ ForgeLite fix",
       lines: [
         ["check: npm test", "sys"],
         ["✗ 2 failing — utils/parser.test.ts", "del"],
@@ -693,10 +693,10 @@ document.querySelectorAll(".code").forEach((wrap) => {
       ],
     },
     web: {
-      label: "miii web",
-      input: "$ miii web",
+      label: "ForgeLite web",
+      input: "$ ForgeLite web",
       lines: [
-        ["miii is running at http://localhost:4747/#token=…", "u"],
+        ["ForgeLite is running at http://localhost:4747/#token=…", "u"],
         ["project  ~/code/my-app", "sys"],
         ["only this machine can reach it; the link carries the key", "sys"],
         ["opening your browser…", "tool"],
@@ -732,7 +732,7 @@ document.querySelectorAll(".code").forEach((wrap) => {
         ["edit_file(src/index.ts)", "tool"],
         ["run_bash(npm test)", "tool"],
         ["✓ all tests passed", "ok"],
-        ["Done. (This is a demo — install miii to run it on your code.)", "u"],
+        ["Done. (This is a demo — install ForgeLite to run it on your code.)", "u"],
       ],
     };
   }
@@ -834,9 +834,9 @@ document.querySelectorAll(".code").forEach((wrap) => {
   update();
 
   const INSTALL = {
-    npm: "npm install -g miii-agent",
-    sh: "curl -fsSL https://raw.githubusercontent.com/maruakshay/miii-cli/main/install.sh | sh",
-    ps: "irm https://raw.githubusercontent.com/maruakshay/miii-cli/main/install.ps1 | iex",
+    npm: "npm install -g forgelite",
+    sh: "curl -fsSL https://raw.githubusercontent.com/forgelite/ForgeLite-cli/main/install.sh | sh",
+    ps: "irm https://raw.githubusercontent.com/forgelite/ForgeLite-cli/main/install.ps1 | iex",
   };
   const tabs = document.querySelectorAll("#install-tabs button");
   const cmd = document.getElementById("install-cmd");
@@ -850,7 +850,7 @@ document.querySelectorAll(".code").forEach((wrap) => {
 (function () {
   const COMMANDS = [
     ["/plan", "plan first — research read-only, then approve the plan"],
-    ["/init", "survey the repo and write a MIII.md for it"],
+    ["/init", "survey the repo and write a FORGELITE.md for it"],
     ["/review", "review the uncommitted changes · /review <branch|path>"],
     ["/models", "pick model · tab to change provider · ←→ effort"],
     ["/provider", "switch backend · /provider add <name> [apiKey] · remove <name>"],
@@ -862,14 +862,14 @@ document.querySelectorAll(".code").forEach((wrap) => {
     ["/copy", "copy to clipboard · /copy last | code | tool | all"],
     ["/export", "write the transcript to a Markdown file"],
     ["/compact", "summarize the conversation to free context · /compact <focus>"],
-    ["/memory", "where MIII.md lives · # to append a line to it"],
+    ["/memory", "where FORGELITE.md lives · # to append a line to it"],
     ["/agents", "subagents the task tool can call"],
     ["/mcp", "connected MCP servers and their tools"],
     ["/permissions", "list saved approval rules and where they live"],
     ["/settings", "which settings files are in force"],
     ["/vim", "toggle vim keys in the input bar"],
     ["/clear", "clear chat and reset context"],
-    ["/exit", "quit miii"],
+    ["/exit", "quit ForgeLite"],
   ];
   const search = document.getElementById("cmd-search");
   const list = document.getElementById("cmd-list");
@@ -919,7 +919,7 @@ document.querySelectorAll(".code").forEach((wrap) => {
     if (li) copy(shown[Number(li.dataset.i)][0]);
   });
 
-  // "/" anywhere jumps to the palette, the way it opens one inside miii.
+  // "/" anywhere jumps to the palette, the way it opens one inside ForgeLite.
   document.addEventListener("keydown", (e) => {
     if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = document.activeElement?.tagName;
@@ -934,7 +934,7 @@ document.querySelectorAll(".code").forEach((wrap) => {
 
 // Changelog fetcher, with collapsible releases, a kind filter and search.
 (function () {
-  const REPO = "maruakshay/miii-cli";
+  const REPO = "forgelite/ForgeLite-cli";
   const RAW = `https://raw.githubusercontent.com/${REPO}/main/CHANGELOG.md`;
   const COMMIT = (sha) => `https://github.com/${REPO}/commit/${sha}`;
   const MAX = 8;

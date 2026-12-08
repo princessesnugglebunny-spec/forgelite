@@ -142,7 +142,7 @@ export function ChatView({
         justifyContent={scroll.stick || contentRows <= viewportRows ? 'flex-end' : 'flex-start'}
       >
         {/* Inner box holds the whole transcript at full height; the negative top
-            margin slides it under the clipping viewport. This is miii's own
+            margin slides it under the clipping viewport. This is ForgeLite's own
             scrollback — the terminal's is not used, so the wheel belongs to us. */}
         <Box
           key={logEpoch}

@@ -1,5 +1,5 @@
 /**
- * Wire types for the `miii web` API. The source of truth is src/web/session.ts;
+ * Wire types for the `ForgeLite web` API. The source of truth is src/web/session.ts;
  * these are copied rather than imported so the browser build never pulls in
  * the agent's Node-only modules.
  */

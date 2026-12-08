@@ -8,7 +8,7 @@ import { CONTEXT_FILENAME, MAX_CONTEXT_BYTES } from './context.js'
  * sizes num_ctx.
  *
  * Every token spent here is a token unavailable for the file the model is
- * actually working on, and miii targets small local models. So the prompt comes
+ * actually working on, and ForgeLite targets small local models. So the prompt comes
  * in two tiers: a CORE that is always sent — the tool-call contract, the rules
  * that keep edits safe, scope and secrets — and an EXTENDED layer of working
  * method, task tracking and tone that is only worth its cost on a roomy window.
@@ -50,7 +50,7 @@ ${project.content.trim()}
 }
 
 /**
- * The part that is true of any agent loop miii runs, main or subagent: how to
+ * The part that is true of any agent loop ForgeLite runs, main or subagent: how to
  * emit a call, what the tools are, and the rules that keep an edit from
  * destroying something. Shared so a subagent cannot quietly drift from the
  * read-before-write contract the harness enforces on it anyway.
@@ -81,7 +81,7 @@ ${tools.some((t) => t.name === 'run_bash') ? '- run_bash has network access. To 
  * first because a model that gets that wrong accomplishes nothing at all.
  */
 function core(tools: Tool[], cwd: string, project?: ProjectContext): string {
-  return `You are miii, a senior software engineer running in a terminal.
+  return `You are ForgeLite, a senior software engineer running in a terminal.
 
 Working directory: ${cwd}
 ${projectSection(project)}
@@ -191,7 +191,7 @@ export function buildSystemPrompt(
  * The system prompt for a subagent.
  *
  * The agent definition's own prompt leads, because that is the whole reason
- * this agent exists and it should not be reading three screens of miii's house
+ * this agent exists and it should not be reading three screens of ForgeLite's house
  * style before it gets to its job. Under it goes the machinery that is true
  * regardless: where it is, what the project asked for, and the tool contract —
  * which is not optional, since the harness enforces read-before-write on a

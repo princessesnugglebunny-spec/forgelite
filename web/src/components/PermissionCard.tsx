@@ -110,7 +110,7 @@ export function PermissionCard({ p, onAnswer }: { p: PendingPermission; onAnswer
         <div className="min-w-0">
           <div className="font-medium">{plan ? 'Ready to start?' : `${p.label}?`}</div>
           <div className="text-sm text-muted-foreground">
-            {plan ? 'The plan is above. Nothing has changed yet — approving lets miii carry it out.' : 'miii wants to do this in your project.'}
+            {plan ? 'The plan is above. Nothing has changed yet — approving lets ForgeLite carry it out.' : 'ForgeLite wants to do this in your project.'}
           </div>
         </div>
       </div>

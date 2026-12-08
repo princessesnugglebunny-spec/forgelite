@@ -1,10 +1,10 @@
 {
-  "name": "miii-agent",
+  "name": "forgelite",
   "version": "3.14.1",
   "description": "Local AI coding agent for your terminal — an open-source, offline alternative to Claude Code, Cursor, and GitHub Copilot, powered by Ollama. Private by default, free forever.",
   "type": "module",
   "bin": {
-    "miii": "dist/cli.js"
+    "ForgeLite": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -29,11 +29,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/maruakshay/miii-cli.git"
+    "url": "git+https://forgelite.local.git"
   },
-  "homepage": "https://github.com/maruakshay/miii-cli#readme",
+  "homepage": "https://forgelite.local#readme",
   "bugs": {
-    "url": "https://github.com/maruakshay/miii-cli/issues"
+    "url": "https://forgelite.local/issues"
   },
   "keywords": [
     "cli",

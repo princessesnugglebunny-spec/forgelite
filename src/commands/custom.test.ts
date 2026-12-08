@@ -4,7 +4,7 @@ import { join } from 'path'
 import { tmpdir } from 'os'
 import { expandCommand, parseFrontmatter } from './custom.js'
 
-const root = mkdtempSync(join(tmpdir(), 'miii-cmds-'))
+const root = mkdtempSync(join(tmpdir(), 'ForgeLite-cmds-'))
 const home = join(root, 'home')
 const project = join(root, 'project')
 for (const d of [home, project]) mkdirSync(d, { recursive: true })
@@ -22,13 +22,13 @@ afterAll(() => {
 })
 
 function write(base: string, name: string, body: string) {
-  const dir = join(base, '.miii', 'commands')
+  const dir = join(base, '.forgelite', 'commands')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, name), body, 'utf-8')
 }
 
 beforeEach(() => {
-  for (const d of [home, project]) rmSync(join(d, '.miii'), { recursive: true, force: true })
+  for (const d of [home, project]) rmSync(join(d, '.forgelite'), { recursive: true, force: true })
 })
 
 describe('loadCustomCommands', () => {

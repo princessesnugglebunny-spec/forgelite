@@ -10,7 +10,7 @@ import { writeFileShell, removeOlderThanShell } from './shellFs.js'
  * inline budget is just "how much to show", not "how much exists".
  */
 
-const OUTPUT_DIR = join(homedir(), '.miii', 'output')
+const OUTPUT_DIR = join(homedir(), '.forgelite', 'output')
 
 /** Bytes inlined before spilling. ~2.5K tokens — enough to read most results whole. */
 export const INLINE_BUDGET = 10_000

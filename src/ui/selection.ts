@@ -2,11 +2,11 @@ import { stripVTControlCharacters } from 'util'
 import stringWidth from 'string-width'
 
 /**
- * selection — drag-to-select inside miii, with the wheel still scrolling.
+ * selection — drag-to-select inside ForgeLite, with the wheel still scrolling.
  *
  * A terminal hands the whole mouse to an app that asks for wheel reports, so a
  * plain drag stops selecting text. Rather than make the user trade one for the
- * other (ctrl+s still does, for terminals that need it), miii does the
+ * other (ctrl+s still does, for terminals that need it), ForgeLite does the
  * selecting itself: button-event tracking reports the drag, the cells under it
  * are painted in reverse video, and on release the text is put on the
  * clipboard — the terminal's own copy-on-select, just done from inside.

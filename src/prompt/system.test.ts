@@ -88,7 +88,7 @@ describe('core carries the load-bearing rules at every size', () => {
 describe('project context', () => {
   const project: ProjectContext = {
     content: 'Always use tabs.',
-    source: '/home/dev/project/MIII.md',
+    source: '/home/dev/project/FORGELITE.md',
     truncated: false,
   }
 
@@ -96,7 +96,7 @@ describe('project context', () => {
     for (const ctx of [4096, 32768]) {
       const p = buildSystemPrompt(TOOLS, CWD, project, ctx)
       expect(p).toContain('Always use tabs.')
-      expect(p).toContain('/home/dev/project/MIII.md')
+      expect(p).toContain('/home/dev/project/FORGELITE.md')
     }
   })
 
@@ -107,7 +107,7 @@ describe('project context', () => {
 
   it('is omitted entirely when there is no file', () => {
     expect(buildSystemPrompt(TOOLS, CWD, { content: '', source: null, truncated: false }, 32768))
-      .not.toContain('MIII.md')
+      .not.toContain('FORGELITE.md')
   })
 })
 

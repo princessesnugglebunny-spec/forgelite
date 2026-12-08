@@ -11,7 +11,7 @@ import { mkdtempSync, mkdirSync, rmSync, existsSync, readFileSync, writeFileSync
 import { join } from 'path'
 import { tmpdir } from 'os'
 
-const root = mkdtempSync(join(tmpdir(), 'miii-scope-'))
+const root = mkdtempSync(join(tmpdir(), 'ForgeLite-scope-'))
 const home = join(root, 'home')
 const project = join(root, 'project')
 const other = join(root, 'other')
@@ -34,15 +34,15 @@ afterAll(() => {
 
 function reset() {
   for (const d of [home, project, other]) {
-    rmSync(join(d, '.miii'), { recursive: true, force: true })
+    rmSync(join(d, '.forgelite'), { recursive: true, force: true })
   }
   process.chdir(project)
 }
 
 /** Write a rules file directly, the way a user hand-editing one would. */
 function seed(dir: string, rules: Array<{ tool: string; pattern: string }>) {
-  mkdirSync(join(dir, '.miii'), { recursive: true })
-  writeFileSync(join(dir, '.miii', 'permissions.json'), JSON.stringify({ rules }), 'utf-8')
+  mkdirSync(join(dir, '.forgelite'), { recursive: true })
+  writeFileSync(join(dir, '.forgelite', 'permissions.json'), JSON.stringify({ rules }), 'utf-8')
   trustProject(dir)
 }
 
@@ -51,8 +51,8 @@ beforeEach(reset)
 describe('rule scopes', () => {
   it('writes "always" into the project, not the home directory', () => {
     addRules('run_bash', ['npm test'])
-    expect(existsSync(join(project, '.miii', 'permissions.json'))).toBe(true)
-    expect(existsSync(join(home, '.miii', 'permissions.json'))).toBe(false)
+    expect(existsSync(join(project, '.forgelite', 'permissions.json'))).toBe(true)
+    expect(existsSync(join(home, '.forgelite', 'permissions.json'))).toBe(false)
   })
 
   it('does not carry a project rule into another project', () => {
@@ -85,8 +85,8 @@ describe('rule scopes', () => {
   })
 
   it('survives a corrupt or partial rules file rather than throwing', () => {
-    mkdirSync(join(project, '.miii'), { recursive: true })
-    writeFileSync(join(project, '.miii', 'permissions.json'), '{not json', 'utf-8')
+    mkdirSync(join(project, '.forgelite'), { recursive: true })
+    writeFileSync(join(project, '.forgelite', 'permissions.json'), '{not json', 'utf-8')
     trustProject(project)
     expect(loadRules()).toEqual([])
     // And a well-formed file with junk entries keeps only the usable ones.
@@ -103,7 +103,7 @@ describe('rule scopes', () => {
   it('persists both the exact command and its glob on "always"', async () => {
     const decision = await check('run_bash', { command: 'npm run build' }, { ask: async () => 'always' })
     expect(decision).toBe('allow')
-    const saved = JSON.parse(readFileSync(join(project, '.miii', 'permissions.json'), 'utf-8'))
+    const saved = JSON.parse(readFileSync(join(project, '.forgelite', 'permissions.json'), 'utf-8'))
     expect(saved.rules.map((r: { pattern: string }) => r.pattern)).toEqual(['npm run build', 'npm run *'])
   })
 })

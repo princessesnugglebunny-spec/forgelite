@@ -1,9 +1,9 @@
 /**
  * Headless mode — one prompt in, one answer out, no TUI.
  *
- *   miii -p "what does the retry budget default to"
- *   git diff | miii -p "review this for correctness bugs"
- *   miii -p "fix the failing test" --permission-mode acceptEdits --output-format json
+ *   ForgeLite -p "what does the retry budget default to"
+ *   git diff | ForgeLite -p "review this for correctness bugs"
+ *   ForgeLite -p "fix the failing test" --permission-mode acceptEdits --output-format json
  *
  * Everything the interactive session can do runs through the same agent loop;
  * what changes is who answers the permission prompts. Nobody is watching, so the
@@ -22,7 +22,7 @@ import { PERMISSION_MODES, type PermissionMode } from './permissions/policy.js'
 import { listSessions, loadSession, persistSession, newSessionId } from './session/store.js'
 import { snapshotForTurn } from './session/checkpoint.js'
 import { untrustedNotice } from './trust.js'
-import type { AgentEvent, MiiMessage } from './agent/types.js'
+import type { AgentEvent, ForgeLiteMessage } from './agent/types.js'
 
 export type OutputFormat = 'text' | 'json' | 'stream-json'
 
@@ -144,7 +144,7 @@ export function parseHeadlessArgs(argv: string[], cwd = process.cwd()): Headless
  *
  * `!isTTY` is not enough. Under a supervisor, a CI runner, or `nohup`, stdin is
  * often an open socket or an inherited descriptor nobody will ever close, and
- * reading it to EOF blocks forever — miii sits there at 0% CPU having printed
+ * reading it to EOF blocks forever — ForgeLite sits there at 0% CPU having printed
  * nothing, which reads as a hang rather than as "waiting for input you did not
  * know it wanted". Only a pipe or a redirected file is guaranteed to end, so
  * those are the only two we read.
@@ -175,7 +175,7 @@ interface Usage {
 /**
  * Run one headless turn. Returns the process exit code: 0 for a completed
  * answer, 1 for an agent-level error, 2 for a setup problem (no model, bad
- * flags) — so a script can tell "the agent says no" from "miii is misconfigured".
+ * flags) — so a script can tell "the agent says no" from "ForgeLite is misconfigured".
  */
 export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   const out = process.stdout
@@ -185,7 +185,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   const cfg = loadConfig()
   const model = opts.model ?? cfg.model
   if (!model) {
-    process.stderr.write('miii: no model configured. Run `miii` once to pick one, or pass --model.\n')
+    process.stderr.write('ForgeLite: no model configured. Run `ForgeLite` once to pick one, or pass --model.\n')
     return 2
   }
 
@@ -193,13 +193,13 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   // because its file does not parse is a silent wrong answer otherwise.
   loadSettings(opts.cwd)
   for (const problem of settingsProblems()) {
-    process.stderr.write(`miii: ignoring ${problem.path} (${problem.message})\n`)
+    process.stderr.write(`ForgeLite: ignoring ${problem.path} (${problem.message})\n`)
   }
   // Headless never asks: stdin is usually the prompt, not a person.
   const notice = untrustedNotice(opts.cwd)
   if (notice) process.stderr.write(notice + '\n')
 
-  const history: MiiMessage[] = opts.resume
+  const history: ForgeLiteMessage[] = opts.resume
     ? loadSession(opts.resume)
     : opts.continueLast
       ? loadSession(listSessions()[0]?.id ?? '')
@@ -212,7 +212,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
 
   const mcp = await initMcp(opts.cwd)
   for (const server of mcp) {
-    if (!server.connected) process.stderr.write(`miii: MCP server "${server.name}" unavailable — ${server.error}\n`)
+    if (!server.connected) process.stderr.write(`ForgeLite: MCP server "${server.name}" unavailable — ${server.error}\n`)
   }
 
   // Nobody can answer a prompt, so anything not already permitted is refused.
@@ -288,10 +288,10 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
           errorMessage = ev.message
           break
         case 'hook-notice':
-          process.stderr.write(`miii: ${ev.message}\n`)
+          process.stderr.write(`ForgeLite: ${ev.message}\n`)
           break
         case 'judge-notice':
-          process.stderr.write(`miii: ${ev.message}\n`)
+          process.stderr.write(`ForgeLite: ${ev.message}\n`)
           break
       }
     }
@@ -306,7 +306,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   if (denied.length) {
     const unique = [...new Set(denied)]
     process.stderr.write(
-      `miii: refused ${denied.length} call(s) to ${unique.join(', ')} — headless runs approve nothing by default. ` +
+      `ForgeLite: refused ${denied.length} call(s) to ${unique.join(', ')} — headless runs approve nothing by default. ` +
       `Pass --permission-mode acceptEdits (file writes) or bypass (everything), or save rules with /permissions.\n`,
     )
   }
@@ -327,9 +327,9 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
     })
   } else if (opts.outputFormat === 'text') {
     if (!answer.endsWith('\n')) out.write('\n')
-    if (errorMessage) process.stderr.write(`miii: ${errorMessage}\n`)
+    if (errorMessage) process.stderr.write(`ForgeLite: ${errorMessage}\n`)
   } else if (errorMessage) {
-    process.stderr.write(`miii: ${errorMessage}\n`)
+    process.stderr.write(`ForgeLite: ${errorMessage}\n`)
   }
 
   return isError ? 1 : 0

@@ -14,8 +14,8 @@ let realHome: string | undefined
 const SESSION = 'test-session'
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'miii-cp-'))
-  home = mkdtempSync(join(tmpdir(), 'miii-home-'))
+  root = mkdtempSync(join(tmpdir(), 'ForgeLite-cp-'))
+  home = mkdtempSync(join(tmpdir(), 'ForgeLite-home-'))
   realHome = process.env.HOME
   process.env.HOME = home
   invalidateSettings()

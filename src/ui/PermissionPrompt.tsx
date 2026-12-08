@@ -69,7 +69,7 @@ export function PermissionPrompt({ req, cursor }: { req: PermissionRequest; curs
     { label: 'Yes', key: 'yes' },
     {
       // Naming the scope matters: the rule goes in the project's own
-      // .miii/permissions.json, so "don't ask again" means here, not everywhere.
+      // .forgelite/permissions.json, so "don't ask again" means here, not everywhere.
       label: rule ? `Yes, and don't ask again for ${rule} in this project` : "Yes, and don't ask again in this project",
       key: 'always',
     },

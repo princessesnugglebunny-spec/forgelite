@@ -11,7 +11,7 @@ import { checkpointPreToolHook, snapshotForTurn } from '../../session/checkpoint
 import { compactHistory, estimateHistoryTokens, CHARS_PER_TOKEN } from '../../agent/compact.js'
 import type { ChatMessage, PermissionRequest, PermissionAnswer, ToolUseDisplay, ToolResultDisplay } from '../types.js'
 import { TurnSummaryBuilder } from '../turnSummary.js'
-import type { MiiMessage } from '../../agent/types.js'
+import type { ForgeLiteMessage } from '../../agent/types.js'
 import { MODE_HINT, MODE_LABEL, nextMode, type PermissionMode } from '../../permissions/policy.js'
 import { describeTool } from '../toolLabel.js'
 import { stoppedLine } from '../layout.js'
@@ -53,7 +53,7 @@ export function useAgentRunner(
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [processingLabel, setProcessingLabel] = useState<string | undefined>(undefined)
-  const [agentHistory, setAgentHistory] = useState<MiiMessage[]>([])
+  const [agentHistory, setAgentHistory] = useState<ForgeLiteMessage[]>([])
   const [pendingPermission, setPendingPermission] = useState<PermissionRequest | null>(null)
   const [permissionCursor, setPermissionCursor] = useState(0)
   const [activeToolUses, setActiveToolUses] = useState<ToolUseDisplay[]>([])
@@ -271,7 +271,7 @@ export function useAgentRunner(
       })
 
       let finalTokens = { prompt: 0, eval: 0 }
-      let result: IteratorResult<typeof gen extends AsyncGenerator<infer E, any> ? E : never, MiiMessage[]>
+      let result: IteratorResult<typeof gen extends AsyncGenerator<infer E, any> ? E : never, ForgeLiteMessage[]>
       // eslint-disable-next-line no-constant-condition
       while (true) {
         result = (await gen.next()) as typeof result

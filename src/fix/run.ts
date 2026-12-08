@@ -1,9 +1,9 @@
 /**
- * `miii fix` — run a check, fix what it reports, run it again, until it passes.
+ * `ForgeLite fix` — run a check, fix what it reports, run it again, until it passes.
  *
- *   miii fix                                  # infer the check (npm test, cargo test, …)
- *   miii fix --check "npx tsc --noEmit"
- *   miii fix --check "pytest -q" --max-rounds 8 --output-format json
+ *   ForgeLite fix                                  # infer the check (npm test, cargo test, …)
+ *   ForgeLite fix --check "npx tsc --noEmit"
+ *   ForgeLite fix --check "pytest -q" --max-rounds 8 --output-format json
  *
  * The shape is chosen for small models. The model never decides whether it
  * succeeded — the check's exit code does. Each round starts from a fresh, short
@@ -25,7 +25,7 @@ import { loadSettings, settingsEnv, settingsProblems } from '../settings.js'
 import { untrustedNotice } from '../trust.js'
 import { PERMISSION_MODES, type PermissionMode } from '../permissions/policy.js'
 import { newSessionId, persistSession } from '../session/store.js'
-import type { AgentEvent, MiiMessage } from '../agent/types.js'
+import type { AgentEvent, ForgeLiteMessage } from '../agent/types.js'
 import { digest, improved, type CheckResult, type Digest } from './digest.js'
 import { RoundSnapshot, fingerprint, fingerprintDiff } from './snapshot.js'
 
@@ -145,7 +145,7 @@ export function parseFixArgs(argv: string[], cwd = process.cwd()): FixParse {
   if (!resolved) {
     return {
       options: null,
-      error: 'could not tell how to test this project — pass one, e.g. miii fix --check "npm test"',
+      error: 'could not tell how to test this project — pass one, e.g. ForgeLite fix --check "npm test"',
     }
   }
   const instruction = words.join(' ').trim()
@@ -248,7 +248,7 @@ export interface AgentRoundResult {
   summary: string
   error?: string
   denied: string[]
-  history: MiiMessage[]
+  history: ForgeLiteMessage[]
 }
 
 /**
@@ -261,7 +261,7 @@ export interface FixDeps {
   readFile: (absPath: string) => string | null
   fingerprint: () => Map<string, string> | null
   log: (line: string) => void
-  persist?: (history: MiiMessage[], round: number) => string | undefined
+  persist?: (history: ForgeLiteMessage[], round: number) => string | undefined
   aborted?: () => boolean
 }
 
@@ -407,12 +407,12 @@ export async function runFix(opts: FixOptions): Promise<number> {
   const cfg = loadConfig()
   const model = opts.model ?? cfg.model
   if (!model) {
-    process.stderr.write('miii: no model configured. Run `miii` once to pick one, or pass --model.\n')
+    process.stderr.write('ForgeLite: no model configured. Run `ForgeLite` once to pick one, or pass --model.\n')
     return 2
   }
   loadSettings(opts.cwd)
   for (const problem of settingsProblems()) {
-    process.stderr.write(`miii: ignoring ${problem.path} (${problem.message})\n`)
+    process.stderr.write(`ForgeLite: ignoring ${problem.path} (${problem.message})\n`)
   }
   const notice = untrustedNotice(opts.cwd)
   if (notice) process.stderr.write(notice + '\n')
@@ -420,14 +420,14 @@ export async function runFix(opts: FixOptions): Promise<number> {
   const controller = new AbortController()
   const onSigint = () => {
     if (controller.signal.aborted) process.exit(130)
-    process.stderr.write('\nmiii: stopping after undoing the current round… (Ctrl-C again to quit now)\n')
+    process.stderr.write('\nforgelite: stopping after undoing the current round… (Ctrl-C again to quit now)\n')
     controller.abort()
   }
   process.on('SIGINT', onSigint)
 
   const mcp = await initMcp(opts.cwd)
   for (const server of mcp) {
-    if (!server.connected) process.stderr.write(`miii: MCP server "${server.name}" unavailable — ${server.error}\n`)
+    if (!server.connected) process.stderr.write(`ForgeLite: MCP server "${server.name}" unavailable — ${server.error}\n`)
   }
   let num_ctx: number | undefined
   try {
@@ -435,7 +435,7 @@ export async function runFix(opts: FixOptions): Promise<number> {
   } catch { /* unreported window */ }
 
   const started = Date.now()
-  const log = (line: string) => process.stderr.write(`miii fix: ${line}\n`)
+  const log = (line: string) => process.stderr.write(`ForgeLite fix: ${line}\n`)
 
   const attempt: FixDeps['attempt'] = async (prompt, onPreTool) => {
     const sessionId = newSessionId()
@@ -453,7 +453,7 @@ export async function runFix(opts: FixOptions): Promise<number> {
     }
     let summary = ''
     let error: string | undefined
-    let history: MiiMessage[] = []
+    let history: ForgeLiteMessage[] = []
     const gen = runAgent({
       model,
       cwd: opts.cwd,

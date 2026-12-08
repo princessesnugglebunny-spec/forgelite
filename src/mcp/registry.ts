@@ -1,5 +1,5 @@
 /**
- * MCP servers as miii tools.
+ * MCP servers as ForgeLite tools.
  *
  * Every tool a connected server advertises becomes an ordinary entry in the
  * tool registry, named `mcp__<server>__<tool>`. That prefix is not decoration:
@@ -9,14 +9,14 @@
  *
  * Connection happens once at startup and the tool list is fixed for the session.
  * A server that fails to start is reported and skipped — one bad entry in
- * settings.json must not stop miii from opening.
+ * settings.json must not stop ForgeLite from opening.
  */
 import { connectServer, type McpConnection, type McpToolSpec } from './client.js'
 import { spillIfLarge } from '../tools/spill.js'
 import { loadSettings, type McpServer } from '../settings.js'
 import type { JsonSchema, PropSpec, Tool } from '../tools/types.js'
 
-/** Prefix that marks a tool as coming from a server rather than from miii. */
+/** Prefix that marks a tool as coming from a server rather than from ForgeLite. */
 export const MCP_PREFIX = 'mcp__'
 
 export interface McpServerStatus {
@@ -42,13 +42,13 @@ export function mcpToolName(server: string, tool: string): string {
   return `${MCP_PREFIX}${sanitize(server)}__${sanitize(tool)}`
 }
 
-/** Is this a tool a server provided? Used wherever miii's own tools are assumed. */
+/** Is this a tool a server provided? Used wherever ForgeLite's own tools are assumed. */
 export function isMcpTool(name: string): boolean {
   return name.startsWith(MCP_PREFIX)
 }
 
 /**
- * Coerce an MCP server's JSON Schema into the narrower shape miii's validator
+ * Coerce an MCP server's JSON Schema into the narrower shape ForgeLite's validator
  * and repair tables expect. Both are permissive about properties they don't
  * recognise, so this is mostly a cast — what matters is that `type` and
  * `required` survive, since those are what a malformed call is checked against.

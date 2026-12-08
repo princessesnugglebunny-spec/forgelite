@@ -1,0 +1,28 @@
+{
+  "$schema": "brand-tokens-v1",
+  "original": {
+    "name": "miii",
+    "slug": "miii",
+    "org": "maruakshay",
+    "domain": "github.com/maruakshay/miii-cli",
+    "package": "miii-agent",
+    "namespace": "Miii"
+  },
+  "target": {
+    "name": "ForgeLite",
+    "slug": "forgelite",
+    "org": "forgelite",
+    "domain": "forgelite.local",
+    "package": "forgelite",
+    "namespace": "ForgeLite",
+    "tagline": "Local-first coding agent for small models — llama.cpp-native, works offline",
+    "colors": {
+      "primary": "#7c3aed",
+      "accent": "#22d3ee"
+    }
+  },
+  "notes": {
+    "mergedFrom": ["maruakshay/miii-cli", "Doorman11991/smallcode"],
+    "mergedSourcesNote": "brand.json is the token manifest (exempt from leftover scan)"
+  }
+}

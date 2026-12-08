@@ -201,10 +201,10 @@ export function App({ resumeId, continueLast }: AppProps) {
     })
   }, [])
 
-  // Restore the terminal tab title when miii exits (component unmounts).
+  // Restore the terminal tab title when ForgeLite exits (component unmounts).
   useEffect(() => resetTerminalTitle, [])
 
-  // The transcript scrolls inside the app's own viewport, so miii needs the
+  // The transcript scrolls inside the app's own viewport, so ForgeLite needs the
   // wheel: ask the terminal to report clicks and wheel notches while it runs,
   // and hand reporting back on the way out.
   useEffect(() => {

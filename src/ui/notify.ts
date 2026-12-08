@@ -17,7 +17,7 @@ const OSC9_TERMINALS = new Set(['iTerm.app', 'WezTerm', 'ghostty'])
 export function notifySequence(message: string, env: NodeJS.ProcessEnv = process.env): string {
   // eslint-disable-next-line no-control-regex
   const text = message.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 120)
-  const osc9 = OSC9_TERMINALS.has(env.TERM_PROGRAM ?? '') ? `\x1b]9;miii — ${text}\x07` : ''
+  const osc9 = OSC9_TERMINALS.has(env.TERM_PROGRAM ?? '') ? `\x1b]9;ForgeLite — ${text}\x07` : ''
   return `${osc9}\x07`
 }
 

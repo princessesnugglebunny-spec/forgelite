@@ -27,10 +27,10 @@ describe('isLoopbackHost', () => {
   })
 })
 
-describe('miii web server', () => {
+describe('ForgeLite web server', () => {
   let web: RunningWeb
   beforeAll(async () => {
-    web = await startWeb({ port: 0, cwd: mkdtempSync(join(tmpdir(), 'miii-web-')), token: 'test-token' })
+    web = await startWeb({ port: 0, cwd: mkdtempSync(join(tmpdir(), 'ForgeLite-web-')), token: 'test-token' })
   })
   afterAll(async () => { await web.close() })
 
@@ -41,17 +41,17 @@ describe('miii web server', () => {
 
   it('refuses API calls without the token', async () => {
     expect((await call(web, '/api/state')).status).toBe(401)
-    expect((await call(web, '/api/state', { 'x-miii-token': 'nope' })).status).toBe(401)
+    expect((await call(web, '/api/state', { 'x-forgelite-token': 'nope' })).status).toBe(401)
     expect((await call(web, '/api/send', { 'content-type': 'application/json' }, 'POST', '{"text":"rm -rf"}')).status).toBe(401)
   })
 
   it('refuses a request whose Host is not loopback', async () => {
-    const res = await call(web, '/api/state', { host: 'evil.com', 'x-miii-token': 'test-token' })
+    const res = await call(web, '/api/state', { host: 'evil.com', 'x-forgelite-token': 'test-token' })
     expect(res.status).toBe(403)
   })
 
   it('answers with the session state when the token is right', async () => {
-    const res = await call(web, '/api/state', { 'x-miii-token': 'test-token' })
+    const res = await call(web, '/api/state', { 'x-forgelite-token': 'test-token' })
     expect(res.status).toBe(200)
     const hello = JSON.parse(res.body)
     expect(hello.state).toMatchObject({ busy: false, pending: null })
@@ -60,7 +60,7 @@ describe('miii web server', () => {
   })
 
   it('validates what it is sent', async () => {
-    const auth = { 'x-miii-token': 'test-token', 'content-type': 'application/json' }
+    const auth = { 'x-forgelite-token': 'test-token', 'content-type': 'application/json' }
     expect((await call(web, '/api/mode', auth, 'POST', '{"mode":"yolo"}')).status).toBe(400)
     expect((await call(web, '/api/permission', auth, 'POST', '{"id":1,"answer":"maybe"}')).status).toBe(400)
     expect((await call(web, '/api/mode', auth, 'POST', 'not json')).status).toBe(400)
@@ -71,11 +71,11 @@ describe('miii web server', () => {
     // No token needed for static paths, so this is reachable from any website.
     const bad = await call(web, '/%E0')
     expect(bad.status).toBeLessThan(500)
-    expect((await call(web, '/api/state', { 'x-miii-token': 'test-token' })).status).toBe(200)
+    expect((await call(web, '/api/state', { 'x-forgelite-token': 'test-token' })).status).toBe(200)
   })
 
   it('never serves files from outside the app build', async () => {
     const res = await call(web, '/..%2f..%2fpackage.json')
-    expect(res.body).not.toContain('"miii-agent"')
+    expect(res.body).not.toContain('"forgelite"')
   })
 })

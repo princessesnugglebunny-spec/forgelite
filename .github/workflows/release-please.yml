@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to publish to npm (e.g. miii-agent-v0.1.35). Leave empty to just run release-please."
+        description: "Existing release tag to publish to npm (e.g. forgelite-v0.1.35). Leave empty to just run release-please."
         required: false
         default: ""
 
@@ -57,8 +57,8 @@ jobs:
       - id: check
         run: |
           version=$(node -p "require('./package.json').version")
-          if npm view "miii-agent@${version}" version >/dev/null 2>&1; then
-            echo "miii-agent@${version} is already on npm — nothing to publish."
+          if npm view "forgelite@${version}" version >/dev/null 2>&1; then
+            echo "forgelite@${version} is already on npm — nothing to publish."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -67,7 +67,7 @@ jobs:
       # Two ways in, so a release never waits on a secret being fresh:
       #   1. Trusted publishing (OIDC). npm 11 exchanges this job's id-token for
       #      a short-lived credential — nothing to rotate. Needs a trusted
-      #      publisher for miii-agent on npmjs.com, pointing at this repo and
+      #      publisher for forgelite on npmjs.com, pointing at this repo and
       #      this workflow file (Settings -> Trusted publisher).
       #   2. NPM_TOKEN. Used when no trusted publisher is configured. Granular
       #      tokens expire after at most 90 days, so this one needs regenerating

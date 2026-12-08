@@ -1,6 +1,6 @@
 import { chat } from '../llm/client.js'
 import type { DeciderConfig } from '../config.js'
-import type { MiiMessage } from './types.js'
+import type { ForgeLiteMessage } from './types.js'
 
 /**
  * The decision box: typed judgments the loop can branch on, answered by a small
@@ -187,7 +187,7 @@ const STOP_QUESTION =
  * alongside it — one source of truth, and it cannot drift from what the model
  * was told. Each line is `tool(arg) ok|failed`, oldest first.
  */
-export function toolTrail(history: MiiMessage[]): string[] {
+export function toolTrail(history: ForgeLiteMessage[]): string[] {
   const names = new Map<string, string>()
   const lines: string[] = []
   for (const m of history) {
@@ -221,7 +221,7 @@ export interface StopGateInput {
   userText: string
   /** The assistant's closing message — the "I'm done" being checked. */
   finalText: string
-  history: MiiMessage[]
+  history: ForgeLiteMessage[]
   cfg: DeciderConfig
   signal?: AbortSignal
 }

@@ -1,10 +1,10 @@
 /**
  * mouse — terminal mouse reporting.
  *
- * The transcript scrolls inside miii's own viewport (see scroll.ts), so the app
+ * The transcript scrolls inside ForgeLite's own viewport (see scroll.ts), so the app
  * needs the wheel: this turns on xterm button-event tracking (mode 1002) with
  * SGR-encoded reports (mode 1006). 1002 reports motion only while a button is
- * held, which is what lets miii select a drag itself (selection.ts) without
+ * held, which is what lets ForgeLite select a drag itself (selection.ts) without
  * hearing about every idle mouse move. The terminal's own override still
  * works too (option-drag on macOS, shift-drag elsewhere).
  *

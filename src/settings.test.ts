@@ -13,17 +13,17 @@ let home: string
 let realHome: string | undefined
 
 function write(name: string, body: unknown) {
-  mkdirSync(join(root, '.miii'), { recursive: true })
-  writeFileSync(join(root, '.miii', name), typeof body === 'string' ? body : JSON.stringify(body))
+  mkdirSync(join(root, '.forgelite'), { recursive: true })
+  writeFileSync(join(root, '.forgelite', name), typeof body === 'string' ? body : JSON.stringify(body))
   trustProject(root)
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'miii-settings-'))
+  root = mkdtempSync(join(tmpdir(), 'ForgeLite-settings-'))
   // The user scope resolves through homedir(), so point HOME at a temp dir —
   // otherwise these assertions depend on whether the machine running them
-  // happens to have a ~/.miii/settings.json.
-  home = mkdtempSync(join(tmpdir(), 'miii-home-'))
+  // happens to have a ~/.forgelite/settings.json.
+  home = mkdtempSync(join(tmpdir(), 'ForgeLite-home-'))
   realHome = process.env.HOME
   process.env.HOME = home
   invalidateSettings()
@@ -85,15 +85,15 @@ describe('loadSettings', () => {
     expect(loadSettings(root)).toEqual({})
   })
   it('lets a project file override the user one', () => {
-    mkdirSync(join(home, '.miii'), { recursive: true })
-    writeFileSync(join(home, '.miii', 'settings.json'), JSON.stringify({ vimMode: true }))
+    mkdirSync(join(home, '.forgelite'), { recursive: true })
+    writeFileSync(join(home, '.forgelite', 'settings.json'), JSON.stringify({ vimMode: true }))
     write('settings.json', { vimMode: false })
     expect(loadSettings(root).vimMode).toBe(false)
   })
   it('keeps a user hook when the project adds its own', () => {
-    mkdirSync(join(home, '.miii'), { recursive: true })
+    mkdirSync(join(home, '.forgelite'), { recursive: true })
     writeFileSync(
-      join(home, '.miii', 'settings.json'),
+      join(home, '.forgelite', 'settings.json'),
       JSON.stringify({ hooks: { PostToolUse: [{ hooks: [{ command: 'mine' }] }] } }),
     )
     write('settings.json', { hooks: { PostToolUse: [{ hooks: [{ command: 'theirs' }] }] } })

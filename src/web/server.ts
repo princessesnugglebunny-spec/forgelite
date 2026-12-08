@@ -1,5 +1,5 @@
 /**
- * `miii web` — the same agent, in a browser tab.
+ * `ForgeLite web` — the same agent, in a browser tab.
  *
  * A plain node:http server: the page and its assets, a JSON API for what the
  * user does, and one Server-Sent Events stream per tab for everything the agent
@@ -76,8 +76,8 @@ const PAGE_HEADERS = {
 }
 
 const MISSING_BUILD =
-  '<!doctype html><meta charset="utf-8"><title>miii</title><body style="font:15px system-ui;padding:40px">' +
-  '<h1>The web app has not been built</h1><p>Run <code>npm run build</code> in the miii repo, ' +
+  '<!doctype html><meta charset="utf-8"><title>ForgeLite</title><body style="font:15px system-ui;padding:40px">' +
+  '<h1>The web app has not been built</h1><p>Run <code>npm run build</code> in the ForgeLite repo, ' +
   'or <code>npm run dev:web</code> for a hot-reloading copy.</p>'
 
 function send(res: ServerResponse, status: number, body: unknown, type = 'application/json; charset=utf-8') {
@@ -131,7 +131,7 @@ export function createWebHandler(agent: WebAgent, token: string) {
   const dir = clientDir()
 
   return async (req: IncomingMessage, res: ServerResponse) => {
-    if (!isLoopbackHost(req.headers.host)) return send(res, 403, { error: 'miii web only answers on localhost' })
+    if (!isLoopbackHost(req.headers.host)) return send(res, 403, { error: 'ForgeLite web only answers on localhost' })
     const url = new URL(req.url ?? '/', 'http://localhost')
     const path = url.pathname
 
@@ -141,8 +141,8 @@ export function createWebHandler(agent: WebAgent, token: string) {
 
     if (!path.startsWith('/api/')) return send(res, 404, { error: 'not found' })
     // EventSource cannot set headers, so the stream takes the token as a query param.
-    const given = str(req.headers['x-miii-token']) ?? url.searchParams.get('token') ?? ''
-    if (!sameToken(given, token)) return send(res, 401, { error: 'missing or wrong token — open the URL miii printed' })
+    const given = str(req.headers['x-forgelite-token']) ?? url.searchParams.get('token') ?? ''
+    if (!sameToken(given, token)) return send(res, 401, { error: 'missing or wrong token — open the URL ForgeLite printed' })
 
     try {
       if (req.method === 'GET') {

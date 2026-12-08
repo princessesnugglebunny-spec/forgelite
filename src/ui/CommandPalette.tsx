@@ -24,7 +24,7 @@ export function paletteWindow(count: number, cursor: number, maxRows: number): {
 
 /**
  * Everything `/` can complete to: the built-ins, then whatever Markdown files
- * the project and the user have dropped in .miii/commands. Built-ins come first
+ * the project and the user have dropped in .forgelite/commands. Built-ins come first
  * and a custom command may not shadow one — a repo that defines `/clear` should
  * not be able to redefine what clearing the screen does.
  */

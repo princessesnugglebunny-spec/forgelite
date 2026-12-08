@@ -1,13 +1,13 @@
 /**
  * User-defined slash commands.
  *
- * A Markdown file is a command: `.miii/commands/review.md` becomes `/review`,
+ * A Markdown file is a command: `.forgelite/commands/review.md` becomes `/review`,
  * and running it sends the file's body as the prompt. That is the whole idea —
  * the prompts you retype every week become part of the project instead of
  * living in your shell history.
  *
- *   <cwd>/.miii/commands/*.md   project scope — checked in, shared with the team
- *   ~/.miii/commands/*.md       user scope — yours, in every project
+ *   <cwd>/.forgelite/commands/*.md   project scope — checked in, shared with the team
+ *   ~/.forgelite/commands/*.md       user scope — yours, in every project
  *
  * A project command shadows a user command of the same name, so a repo can
  * override a personal default rather than collide with it.
@@ -48,8 +48,8 @@ const MAX_BYTES = 64 * 1024
 
 function commandsDir(scope: CommandScope, cwd: string): string {
   return scope === 'user'
-    ? join(homedir(), '.miii', 'commands')
-    : join(cwd, '.miii', 'commands')
+    ? join(homedir(), '.forgelite', 'commands')
+    : join(cwd, '.forgelite', 'commands')
 }
 
 /**

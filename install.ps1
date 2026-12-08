@@ -1,11 +1,11 @@
 #!/usr/bin/env pwsh
-# miii installer / updater (Windows)
+# ForgeLite installer / updater (Windows)
 #
-#   irm https://raw.githubusercontent.com/maruakshay/miii-cli/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/forgelite/ForgeLite-cli/main/install.ps1 | iex
 #
 # Re-run any time to update to the latest release.
 $ErrorActionPreference = 'Stop'
-$Pkg = 'miii-agent'
+$Pkg = 'forgelite'
 
 function Info($m) { Write-Host "==> $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "!! $m"  -ForegroundColor Yellow }
@@ -38,15 +38,15 @@ if ($LASTEXITCODE -ne 0) {
   Die "Install failed."
 }
 
-$version = try { miii --version 2>$null } catch { '' }
+$version = try { ForgeLite --version 2>$null } catch { '' }
 if ($version) { Info "Done. ($Pkg $version)" } else { Info "Done." }
 
 # --- Ollama hint ---
 if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
-  Warn "Ollama not detected. miii needs a local model server."
+  Warn "Ollama not detected. ForgeLite needs a local model server."
   Write-Host "   Install: https://ollama.com/download"
   Write-Host "   Then:    ollama pull qwen2.5-coder:14b"
 }
 
 Write-Host ""
-Write-Host "Run miii to start." -ForegroundColor Green
+Write-Host "Run ForgeLite to start." -ForegroundColor Green

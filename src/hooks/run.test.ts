@@ -11,15 +11,15 @@ let home: string
 let realHome: string | undefined
 
 function settings(body: unknown) {
-  mkdirSync(join(root, '.miii'), { recursive: true })
-  writeFileSync(join(root, '.miii', 'settings.json'), JSON.stringify(body))
+  mkdirSync(join(root, '.forgelite'), { recursive: true })
+  writeFileSync(join(root, '.forgelite', 'settings.json'), JSON.stringify(body))
   trustProject(root)
   invalidateSettings()
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'miii-hooks-'))
-  home = mkdtempSync(join(tmpdir(), 'miii-home-'))
+  root = mkdtempSync(join(tmpdir(), 'ForgeLite-hooks-'))
+  home = mkdtempSync(join(tmpdir(), 'ForgeLite-home-'))
   realHome = process.env.HOME
   process.env.HOME = home
   invalidateSettings()
@@ -116,7 +116,7 @@ describe('runHooks', () => {
 
   it('exposes the touched path in the environment for one-liners', async () => {
     const sink = join(root, 'path.txt')
-    settings({ hooks: { PostToolUse: [{ hooks: [{ command: `printf '%s' "$MIII_TOOL_PATH" > ${sink}` }] }] } })
+    settings({ hooks: { PostToolUse: [{ hooks: [{ command: `printf '%s' "$FORGELITE_TOOL_PATH" > ${sink}` }] }] } })
     await runHooks({
       hook_event_name: 'PostToolUse',
       cwd: root,

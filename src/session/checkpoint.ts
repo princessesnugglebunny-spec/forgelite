@@ -1,7 +1,7 @@
 /**
  * Checkpoints — undo for the agent.
  *
- * miii targets small models, which are wrong more often than a frontier model
+ * ForgeLite targets small models, which are wrong more often than a frontier model
  * is, and "wrong" here means four files edited in a direction you did not want.
  * `git checkout` is the usual answer and it is the wrong one twice over: the
  * work is rarely committed at the point you want back, and it discards your own
@@ -13,7 +13,7 @@
  * is the part that makes it usable: rewinding the text alone leaves the model
  * reasoning about a tree that no longer matches what it can see.
  *
- *   ~/.miii/projects/<encoded-cwd>/checkpoints/<session>.jsonl
+ *   ~/.forgelite/projects/<encoded-cwd>/checkpoints/<session>.jsonl
  *
  * One line per file per turn, holding the content *before* the change (null for
  * a file that did not exist yet, so restoring deletes it again). Append-only:
@@ -48,7 +48,7 @@ function encodeProjectDir(cwd: string): string {
 }
 
 function checkpointDir(cwd: string): string {
-  return join(homedir(), '.miii', 'projects', encodeProjectDir(cwd), 'checkpoints')
+  return join(homedir(), '.forgelite', 'projects', encodeProjectDir(cwd), 'checkpoints')
 }
 
 function checkpointPath(sessionId: string, cwd: string): string {

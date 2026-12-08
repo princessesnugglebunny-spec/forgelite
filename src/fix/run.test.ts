@@ -8,7 +8,7 @@ import type { CheckResult } from './digest.js'
 let root: string
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'miii-fixrun-'))
+  root = mkdtempSync(join(tmpdir(), 'ForgeLite-fixrun-'))
 })
 
 afterEach(() => {

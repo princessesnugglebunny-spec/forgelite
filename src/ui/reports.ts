@@ -16,7 +16,7 @@ import { settingsSources } from '../settings.js'
 import { isMcpTool } from '../mcp/registry.js'
 import type { McpServerStatus } from '../mcp/registry.js'
 import type { PermissionMode } from '../permissions/policy.js'
-import type { MiiMessage } from '../agent/types.js'
+import type { ForgeLiteMessage } from '../agent/types.js'
 import type { ChatMessage } from './types.js'
 import type { SessionTotals } from './hooks/useAgentRunner.js'
 
@@ -35,11 +35,11 @@ function pct(n: number, total: number): string {
  * Where the context window is going.
  *
  * The number in the header ("62% full") says there is a problem; this says what
- * is causing it, which is the part you can act on. A 4k MIII.md and a fat MCP
+ * is causing it, which is the part you can act on. A 4k FORGELITE.md and a fat MCP
  * tool schema are both invisible until something breaks them out.
  */
 export function contextReport(
-  history: MiiMessage[],
+  history: ForgeLiteMessage[],
   mode: PermissionMode,
   activeCtx: number | null,
   cwd: string,
@@ -49,7 +49,7 @@ export function contextReport(
   const system = buildSystemPrompt(tools, cwd, project, activeCtx ?? undefined, mode)
   const schemas = JSON.stringify(toOllamaTools(tools))
 
-  // The system prompt already embeds MIII.md, so counting both would
+  // The system prompt already embeds FORGELITE.md, so counting both would
   // double-count it — subtract it back out to keep the rows additive.
   const projectTokens = estimateTokens(project.content)
   const systemTokens = Math.max(0, estimateTokens(system) - projectTokens)
@@ -61,7 +61,7 @@ export function contextReport(
   const rows: Array<[string, number]> = [
     ['system prompt', systemTokens],
     ['tool schemas', schemaTokens],
-    ['MIII.md', projectTokens],
+    ['FORGELITE.md', projectTokens],
     ['conversation', historyTokens],
   ]
 
@@ -83,7 +83,7 @@ export function contextReport(
 
 /**
  * What this session has spent. Deliberately reports tokens and wall time and
- * stops there: miii has no pricing table and one that shipped in a release would
+ * stops there: ForgeLite has no pricing table and one that shipped in a release would
  * be wrong within the month. Tokens are the number every provider bills on, so
  * they are the honest thing to report.
  */
@@ -98,7 +98,7 @@ export function costReport(totals: SessionTotals, model: string | undefined, pro
   ]
   const note = local
     ? '\nRunning locally — this cost you electricity and nothing else.'
-    : `\nmiii doesn't track prices (they change faster than releases do). Multiply by ${provider}'s rates.`
+    : `\nforgelite doesn't track prices (they change faster than releases do). Multiply by ${provider}'s rates.`
   return `⏱ **session usage**\n\n${lines.join('\n')}\n${note}`
 }
 
@@ -106,7 +106,7 @@ export function costReport(totals: SessionTotals, model: string | undefined, pro
 export function mcpReport(servers: McpServerStatus[]): string {
   if (!servers.length) {
     return (
-      '🔌 **MCP**\n\nNo servers configured. Add one under `mcpServers` in `.miii/settings.json`:\n\n' +
+      '🔌 **MCP**\n\nNo servers configured. Add one under `mcpServers` in `.forgelite/settings.json`:\n\n' +
       '```json\n{\n  "mcpServers": {\n    "github": {\n      "command": "npx",\n      "args": ["-y", "@modelcontextprotocol/server-github"],\n      "env": { "GITHUB_TOKEN": "${GITHUB_TOKEN}" }\n    }\n  }\n}\n```\n\n' +
       'Add `"readOnly": true` to a server whose tools only read — those are the only ones offered in plan mode.'
     )
@@ -130,7 +130,7 @@ export function agentsReport(cwd: string): string {
   })
   return (
     `🧩 **subagents**\n\n${lines.join('\n')}\n\n` +
-    'Define your own as Markdown in `.miii/agents/` (checked in) or `~/.miii/agents/` (yours everywhere). ' +
+    'Define your own as Markdown in `.forgelite/agents/` (checked in) or `~/.forgelite/agents/` (yours everywhere). ' +
     'The agent calls them with the `task` tool.'
   )
 }
@@ -138,7 +138,7 @@ export function agentsReport(cwd: string): string {
 /** Where settings are being read from — the answer to "why is that hook firing". */
 export function settingsReport(cwd: string): string {
   const sources = settingsSources(cwd)
-  if (!sources.length) return 'No settings files. Create `.miii/settings.json` to configure hooks, MCP servers or standing permissions.'
+  if (!sources.length) return 'No settings files. Create `.forgelite/settings.json` to configure hooks, MCP servers or standing permissions.'
   return sources.map((s) => `- **${s.scope}** — \`${s.path}\``).join('\n')
 }
 
@@ -150,8 +150,8 @@ export function settingsReport(cwd: string): string {
  */
 export function exportTranscript(messages: ChatMessage[], cwd: string, name?: string): string {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  const file = join(cwd, name?.trim() || `miii-session-${stamp}.md`)
-  const parts: string[] = [`# miii session — ${new Date().toLocaleString()}\n`]
+  const file = join(cwd, name?.trim() || `ForgeLite-session-${stamp}.md`)
+  const parts: string[] = [`# ForgeLite session — ${new Date().toLocaleString()}\n`]
   for (const m of messages) {
     if (m.role === 'user') {
       parts.push(`## You\n\n${m.content}\n`)
@@ -162,7 +162,7 @@ export function exportTranscript(messages: ChatMessage[], cwd: string, name?: st
     for (const use of m.tool_uses ?? []) {
       body.push(`\n> \`${use.name}\` ${JSON.stringify(use.input).slice(0, 200)}`)
     }
-    if (body.length) parts.push(`## miii\n\n${body.join('\n')}\n`)
+    if (body.length) parts.push(`## ForgeLite\n\n${body.join('\n')}\n`)
   }
   writeFileSync(file, parts.join('\n'), 'utf-8')
   return file
@@ -170,10 +170,10 @@ export function exportTranscript(messages: ChatMessage[], cwd: string, name?: st
 
 /**
  * The prompt `/init` sends. A canned message rather than a code path: writing
- * MIII.md means reading the repo and deciding what matters, which is the agent's
+ * FORGELITE.md means reading the repo and deciding what matters, which is the agent's
  * job — this just says what a good one contains.
  */
-export const INIT_PROMPT = `Create a MIII.md file at the root of this project.
+export const INIT_PROMPT = `Create a FORGELITE.md file at the root of this project.
 
 Read enough of the repository to write it honestly: the build/test/lint commands from package.json or the Makefile, the directory layout and what each part is for, the conventions this code actually follows (not the ones you'd prefer), and anything a new engineer would get wrong on their first change.
 
@@ -183,7 +183,7 @@ Rules for the file itself:
 - Skip anything derivable from reading a file in ten seconds. Include what takes an afternoon to learn.
 - No preamble about what the project is unless it is genuinely non-obvious.
 
-If a MIII.md already exists, read it first and improve it in place rather than replacing it.`
+If a FORGELITE.md already exists, read it first and improve it in place rather than replacing it.`
 
 /** The prompt `/review` sends, with anything the user typed after it. */
 export function reviewPrompt(args: string): string {

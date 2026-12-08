@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import type { MiiMessage } from './types.js'
+import type { ForgeLiteMessage } from './types.js'
 
 const h = vi.hoisted(() => ({
   // What the judge model "says". A string is streamed as one content chunk;
@@ -129,7 +129,7 @@ describe('askBool', () => {
 })
 
 describe('toolTrail', () => {
-  const history: MiiMessage[] = [
+  const history: ForgeLiteMessage[] = [
     { role: 'user', content: 'go' },
     {
       role: 'assistant',
@@ -156,7 +156,7 @@ describe('toolTrail', () => {
   })
 
   it('keeps only the most recent calls', () => {
-    const many: MiiMessage[] = []
+    const many: ForgeLiteMessage[] = []
     for (let i = 0; i < 50; i++) {
       many.push({ role: 'assistant', content: [{ type: 'tool_use', id: `${i}`, name: 'echo', input: {} }] })
       many.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: `${i}`, content: 'ok' }] })

@@ -1,7 +1,7 @@
 /**
  * Adding and removing providers by name.
  *
- * Shared by the `/provider add` slash command and the `miii provider` CLI so
+ * Shared by the `/provider add` slash command and the `ForgeLite provider` CLI so
  * both accept exactly the same arguments and produce the same messages.
  *
  * The whole point is that a name is usually enough: `/provider add anthropic`
@@ -80,7 +80,7 @@ export function addByName(args: string[]): Result {
   addProvider(name, entry)
 
   const keyed = Boolean(apiKeyFor(entry))
-  const where = apiKey ? 'key saved to ~/.miii/config.json' : entry.apiKeyEnv ? `key from $${entry.apiKeyEnv}` : 'no key'
+  const where = apiKey ? 'key saved to ~/.forgelite/config.json' : entry.apiKeyEnv ? `key from $${entry.apiKeyEnv}` : 'no key'
   const warn =
     !keyed && entry.apiKeyEnv
       ? `\n$${entry.apiKeyEnv} isn't set — export it, or re-run with the key: provider add ${name} <apiKey>`
@@ -103,7 +103,7 @@ export function removeByName(name: string): Result {
   return { ok: true, message: `removed ${name}` }
 }
 
-/** The preset table, for `miii provider list --all` and the picker's footer. */
+/** The preset table, for `ForgeLite provider list --all` and the picker's footer. */
 export function describePresets(): string {
   const width = Math.max(...presetNames().map((n) => n.length))
   return Object.entries(PRESETS)

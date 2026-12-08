@@ -5,7 +5,7 @@
  * the wire protocol, the base URL, and the environment variable people already
  * export for it. That's what lets `/provider add openai` work with nothing but
  * a name — the endpoint is looked up here, and the key comes from the env var
- * (or is passed once and written to ~/.miii/config.json).
+ * (or is passed once and written to ~/.forgelite/config.json).
  *
  * Anything not listed is still reachable: `/provider add <name> <baseUrl>` adds
  * an OpenAI-compatible endpoint by hand. Presets are a shortcut, not a gate.
@@ -24,7 +24,7 @@ export interface Preset {
   apiPath?: string
   /** Env var holding the key, read at request time so it never has to hit disk. */
   apiKeyEnv?: string
-  /** Shown in the picker and by `miii provider list --all`. */
+  /** Shown in the picker and by `ForgeLite provider list --all`. */
   label: string
   /** Fallback context window when the provider has no way to report one. */
   contextWindow?: number

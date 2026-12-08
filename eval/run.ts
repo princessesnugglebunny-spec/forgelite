@@ -3,10 +3,10 @@ import { scenarios } from './scenarios.js'
 import { listModels } from '../src/llm/client.js'
 import type { Result, Scenario } from './types.js'
 
-// Usage (standalone or via `miii eval`):
+// Usage (standalone or via `ForgeLite eval`):
 //   [models] [scenarioNameSubstring]
 //     models: comma list (gemma4:e4b,llama3.1:8b), or "all" for every
-//             installed model, or omitted -> $MIII_EVAL_MODEL / "all".
+//             installed model, or omitted -> $FORGELITE_EVAL_MODEL / "all".
 //     scenarioNameSubstring: run only matching scenarios.
 // Leading dashes are stripped, so `--gemma4:e4b` == `gemma4:e4b`.
 
@@ -35,7 +35,7 @@ function repairSummary(results: Result[]): string {
   return parts.length === 0 ? '  (no repairs)' : `  (repaired: ${parts.join(', ')})`
 }
 
-/** Turn a pass-rate into a plain-language verdict for `miii doctor`. */
+/** Turn a pass-rate into a plain-language verdict for `ForgeLite doctor`. */
 function verdict(passed: number, total: number): string {
   const ratio = total === 0 ? 0 : passed / total
   if (ratio === 1) return 'ready'
@@ -90,7 +90,7 @@ function printMatrix(models: string[], picked: Scenario[], grid: Map<string, Res
 /** Run the eval suite. `args` = [models?, scenarioFilter?]; returns exit code. */
 export async function runEval(args: string[]): Promise<number> {
   const strip = (s: string | undefined) => (s ?? '').replace(/^-+/, '')
-  const modelsArg = strip(args[0]) || process.env.MIII_EVAL_MODEL || 'all'
+  const modelsArg = strip(args[0]) || process.env.FORGELITE_EVAL_MODEL || 'all'
   const filter = strip(args[1])
 
   const picked = filter ? scenarios.filter((s) => s.name.includes(filter)) : scenarios

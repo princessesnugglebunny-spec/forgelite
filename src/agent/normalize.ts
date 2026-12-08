@@ -31,7 +31,7 @@ function canon(s: string): string {
 }
 
 /**
- * Canonical-form aliases → miii tool name. These are the names other agent
+ * Canonical-form aliases → ForgeLite tool name. These are the names other agent
  * harnesses use (Claude Code, Cursor, Aider, OpenAI function samples); a model
  * trained on those transcripts reaches for them by reflex.
  */

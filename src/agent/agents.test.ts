@@ -9,14 +9,14 @@ let home: string
 let realHome: string | undefined
 
 function agent(name: string, body: string, scope: 'project' | 'user' = 'project') {
-  const dir = join(scope === 'user' ? home : root, '.miii', 'agents')
+  const dir = join(scope === 'user' ? home : root, '.forgelite', 'agents')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, `${name}.md`), body)
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'miii-agents-'))
-  home = mkdtempSync(join(tmpdir(), 'miii-home-'))
+  root = mkdtempSync(join(tmpdir(), 'ForgeLite-agents-'))
+  home = mkdtempSync(join(tmpdir(), 'ForgeLite-home-'))
   realHome = process.env.HOME
   process.env.HOME = home
 })

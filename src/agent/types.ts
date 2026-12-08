@@ -26,7 +26,7 @@ export interface ToolResultBlock {
 
 export type ContentBlock = TextBlock | ToolUse | ToolResultBlock
 
-export interface MiiMessage {
+export interface ForgeLiteMessage {
   role: 'user' | 'assistant' | 'system'
   content: string | ContentBlock[]
   /** Base64-encoded images attached to a user message (vision models). */

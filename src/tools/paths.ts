@@ -6,7 +6,7 @@ import { homedir } from 'os'
  *  tool output written here, even though it sits outside cwd. confinePath also
  *  backs write_file/edit_file, so this grants writes here too — acceptable: the
  *  dir is app-owned and auto-cleaned on startup. */
-const SPILL_DIR = resolve(join(homedir(), '.miii', 'output'))
+const SPILL_DIR = resolve(join(homedir(), '.forgelite', 'output'))
 
 function isUnder(parent: string, child: string): boolean {
   const rel = relative(parent, child)

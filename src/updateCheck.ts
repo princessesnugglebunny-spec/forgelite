@@ -4,12 +4,12 @@ import { join } from 'path'
 import { readFileSync, writeFileSync, mkdirSync } from 'fs'
 
 const require = createRequire(import.meta.url)
-const PKG_NAME = 'miii-agent'
+const PKG_NAME = 'forgelite'
 
 // Rate-limit window for background self-updates. A user who quits and relaunches
 // repeatedly while npm is still installing would otherwise spawn concurrent
 // global installs that fight over npm's lock.
-const UPDATE_ATTEMPT_PATH = join(homedir(), '.miii', '.last-update-attempt')
+const UPDATE_ATTEMPT_PATH = join(homedir(), '.forgelite', '.last-update-attempt')
 const UPDATE_ATTEMPT_COOLDOWN_MS = 10 * 60 * 1000
 
 function recentlyAttemptedUpdate(): boolean {
@@ -23,7 +23,7 @@ function recentlyAttemptedUpdate(): boolean {
 
 function markUpdateAttempt(): void {
   try {
-    mkdirSync(join(homedir(), '.miii'), { recursive: true })
+    mkdirSync(join(homedir(), '.forgelite'), { recursive: true })
     writeFileSync(UPDATE_ATTEMPT_PATH, String(Date.now()))
   } catch {
     // ignore — worst case we lose the rate-limit guard
@@ -53,7 +53,7 @@ function newerVersion(current: string, latest: string): boolean {
 //
 // Returns true only when an install was actually kicked off, so callers can show
 // a "downloading" state honestly. Returns false on the rate-limit cooldown or a
-// synchronous spawn failure — the manual `miii update` banner stands instead.
+// synchronous spawn failure — the manual `ForgeLite update` banner stands instead.
 //
 // `onDone` (optional) reports the eventual outcome while this process is still
 // alive: true if npm exited 0, false on non-zero exit or async spawn error. It
@@ -82,7 +82,7 @@ export function autoUpdate(onDone?: (ok: boolean) => void): boolean {
     child.unref()
     return true
   } catch {
-    // ignore — fall back to the manual `miii update` banner
+    // ignore — fall back to the manual `ForgeLite update` banner
     return false
   }
 }

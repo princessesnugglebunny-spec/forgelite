@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import type { MiiMessage } from './types.js'
+import type { ForgeLiteMessage } from './types.js'
 
 const h = vi.hoisted(() => ({
   reply: 'summary',
@@ -25,14 +25,14 @@ const { compactHistory, estimateHistoryTokens, COMPACT_PREAMBLE } = await import
 /** A summary long enough to clear the "model said nothing" guard. */
 const SUMMARY = '## Goal\nShip the thing.\n## Next steps\nWrite the tests properly.'
 
-function user(text: string): MiiMessage {
+function user(text: string): ForgeLiteMessage {
   return { role: 'user', content: text }
 }
-function assistant(text: string): MiiMessage {
+function assistant(text: string): ForgeLiteMessage {
   return { role: 'assistant', content: text }
 }
 /** An assistant turn calling a tool, plus the user message carrying its result. */
-function toolExchange(id: string): MiiMessage[] {
+function toolExchange(id: string): ForgeLiteMessage[] {
   return [
     { role: 'assistant', content: [{ type: 'tool_use', id, name: 'read_file', input: { path: 'a.ts' } }] },
     { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'file body' }] },

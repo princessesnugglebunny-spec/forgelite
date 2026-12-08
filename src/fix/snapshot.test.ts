@@ -8,7 +8,7 @@ import { RoundSnapshot, fingerprint, fingerprintDiff } from './snapshot.js'
 let root: string
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'miii-fix-'))
+  root = mkdtempSync(join(tmpdir(), 'ForgeLite-fix-'))
   mkdirSync(join(root, 'src'))
   writeFileSync(join(root, 'src/a.ts'), 'original a')
 })

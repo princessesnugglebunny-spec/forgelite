@@ -10,8 +10,8 @@
  *
  * Definitions are Markdown files, the same idea as the custom commands:
  *
- *   <cwd>/.miii/agents/*.md   project scope — checked in, shared with the team
- *   ~/.miii/agents/*.md       user scope — yours, in every project
+ *   <cwd>/.forgelite/agents/*.md   project scope — checked in, shared with the team
+ *   ~/.forgelite/agents/*.md       user scope — yours, in every project
  *
  *   ---
  *   name: reviewer
@@ -43,7 +43,7 @@ export interface AgentDef {
 /**
  * Tools a subagent gets when its definition does not say. `task` is never in
  * the list: subagents spawning subagents is a context leak with a recursion
- * bound bolted on, and nothing miii does needs it.
+ * bound bolted on, and nothing ForgeLite does needs it.
  */
 export const DEFAULT_SUBAGENT_TOOLS = [
   'read_file', 'grep', 'glob', 'run_bash', 'write_file', 'edit_file',
@@ -107,7 +107,7 @@ function parseFrontmatter(text: string): { keys: Record<string, string>; body: s
 }
 
 function loadScope(scope: 'project' | 'user', cwd: string): AgentDef[] {
-  const dir = scope === 'user' ? join(homedir(), '.miii', 'agents') : join(cwd, '.miii', 'agents')
+  const dir = scope === 'user' ? join(homedir(), '.forgelite', 'agents') : join(cwd, '.forgelite', 'agents')
   if (!existsSync(dir)) return []
   let files: string[]
   try {

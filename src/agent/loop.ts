@@ -19,7 +19,7 @@ import { bashWriteTargets } from './bashWrites.js'
 import { estimateHistoryTokens, estimateTokens } from './compact.js'
 import type { Tool } from '../tools/types.js'
 import type {
-  MiiMessage,
+  ForgeLiteMessage,
   AgentEvent,
   ToolRepair,
   ToolUse,
@@ -66,7 +66,7 @@ const ELIDED_RESULT =
  * never touched — it is what the model is answering right now. Returns how
  * many results were elided.
  */
-export function shedOldToolResults(history: MiiMessage[], systemTokens: number, limit: number): number {
+export function shedOldToolResults(history: ForgeLiteMessage[], systemTokens: number, limit: number): number {
   let est = systemTokens + estimateHistoryTokens(history)
   let shed = 0
   for (let i = 0; i < history.length - 1 && est > limit; i++) {
@@ -378,7 +378,7 @@ function markSeen(name: string, input: unknown, seen: Map<string, string>): void
 export interface RunAgentOpts {
   model: string
   cwd: string
-  history: MiiMessage[]
+  history: ForgeLiteMessage[]
   userText: string
   /** Base64-encoded images attached to this turn's user message. */
   images?: string[]
@@ -428,7 +428,7 @@ function requestExcerpt(text: string, max = 600): string {
  * A string prompt gets it as a new paragraph; a tool_result list gets it on
  * the last result, the same way steering rides along (see takeSteering).
  */
-function appendToLastUser(history: MiiMessage[], text: string): void {
+function appendToLastUser(history: ForgeLiteMessage[], text: string): void {
   const i = history.length - 1
   const last = history[i]
   if (typeof last.content === 'string') {
@@ -458,7 +458,7 @@ function appendToLastUser(history: MiiMessage[], text: string): void {
  *
  * Returns the updated history (caller persists).
  */
-export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, MiiMessage[]> {
+export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, ForgeLiteMessage[]> {
   const { model, cwd, permissions, hooks, signal, num_ctx } = opts
   const startTime = Date.now()
   const cfg = loadConfig()
@@ -484,7 +484,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
   const ctxCap = cfg.numCtxCap && cfg.numCtxCap > 0 ? cfg.numCtxCap : DEFAULT_NUM_CTX_CAP
   const cappedCtx =
     typeof num_ctx === 'number' && num_ctx > 0 ? Math.min(num_ctx, ctxCap) : undefined
-  // Read once: MIII.md is the same file all run, and re-reading it per turn
+  // Read once: FORGELITE.md is the same file all run, and re-reading it per turn
   // would let an edit land mid-task and silently change the rules underfoot.
   const projectContext = loadProjectContext(cwd)
 
@@ -507,7 +507,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
     } catch { /* hook machinery failure never blocks a turn */ }
   }
 
-  const history: MiiMessage[] = [
+  const history: ForgeLiteMessage[] = [
     ...opts.history,
     {
       role: 'user',
@@ -787,7 +787,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
           message: overflow
             ? `The model returned an empty response — the prompt (~${promptEstimate} tokens) filled the ` +
               `${windowTokens}-token context window, so the start of it was cut off. Run /compact or /clear, ` +
-              'ask about a smaller part of the file, or raise numCtxCap in ~/.miii/config.json if you have the memory.'
+              'ask about a smaller part of the file, or raise numCtxCap in ~/.forgelite/config.json if you have the memory.'
             : 'The model returned an empty response — likely unloaded/OOM mid-stream or the ' +
               'output cap was consumed by thinking before any answer. Retry, switch models, or ' +
               'lower the context/effort.',

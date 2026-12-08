@@ -14,7 +14,7 @@ interface Props {
 export function ProviderPicker({ entries, cursor, activeName, query }: Props) {
   // Presets the user hasn't configured yet. Listing them here is the whole
   // discovery story for `/provider add`: the names aren't guessable, and
-  // sending people to `miii provider list --all` in another shell to find one
+  // sending people to `ForgeLite provider list --all` in another shell to find one
   // defeats the point of the picker. Filters alongside the configured rows so
   // typing narrows both halves at once.
   const configured = new Set(entries.map((e) => e.name))

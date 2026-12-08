@@ -10,7 +10,7 @@ import { dirname, join } from 'path'
  * (see replaceShell); new files are written with `cat`.
  *
  * Two things make this safe to do:
- *  - The path never reaches the command text. It rides in an env var (`$MIII_P`)
+ *  - The path never reaches the command text. It rides in an env var (`$FORGELITE_P`)
  *    which bash expands after parsing, so a filename with a space, a quote, a
  *    `$` or a `;` is a filename and not shell.
  *  - Content moves as raw bytes over stdin/stdout with `cat`, so nothing is
@@ -24,7 +24,7 @@ import { dirname, join } from 'path'
  *
  * On Windows, `bash` on PATH is often not a POSIX bash for Windows files at
  * all but WSL's launcher (System32\bash.exe): it runs inside Linux, can't see
- * `C:\...` paths, and drops $MIII_P unless WSLENV forwards it — so every call
+ * `C:\...` paths, and drops $FORGELITE_P unless WSLENV forwards it — so every call
  * would fail as an ordinary error and never reach the fallback. There, bash is
  * only used after a one-time `uname` probe says it is Git Bash / MSYS2 / Cygwin.
  */
@@ -74,7 +74,7 @@ export function bashAvailable(): boolean {
 }
 
 /**
- * Run one bash command with `abs` in $MIII_P. Returns stdout as raw bytes.
+ * Run one bash command with `abs` in $FORGELITE_P. Returns stdout as raw bytes.
  * Throws NoShell if bash could not be started, Error if it ran and failed.
  */
 function bash(script: string, abs: string, input?: Buffer, env: Record<string, string> = {}): Buffer {
@@ -82,7 +82,7 @@ function bash(script: string, abs: string, input?: Buffer, env: Record<string, s
   if (shellUsable === false) throw new NoShell('bash unavailable')
   try {
     const out = execFileSync('bash', ['-c', script], {
-      env: { ...process.env, ...env, MIII_P: abs },
+      env: { ...process.env, ...env, FORGELITE_P: abs },
       input,
       maxBuffer: MAX_BUFFER,
       // stderr is captured so a failure message lands in the thrown Error rather
@@ -111,7 +111,7 @@ export function readFileShell(abs: string): Buffer {
   try {
     // -f rather than -e: cat on a directory succeeds on some platforms and hands
     // back nothing useful on the rest.
-    return bash('[ -f "$MIII_P" ] || { echo "no such file: $MIII_P" >&2; exit 1; }; cat -- "$MIII_P"', abs)
+    return bash('[ -f "$FORGELITE_P" ] || { echo "no such file: $FORGELITE_P" >&2; exit 1; }; cat -- "$FORGELITE_P"', abs)
   } catch (err) {
     if (!(err instanceof NoShell)) throw err
     return readFileSync(abs)
@@ -126,7 +126,7 @@ export function readTextShell(abs: string): string {
 /** True when the path exists. */
 export function existsShell(abs: string): boolean {
   try {
-    bash('test -e "$MIII_P"', abs)
+    bash('test -e "$FORGELITE_P"', abs)
     return true
   } catch (err) {
     if (err instanceof NoShell) return existsSync(abs)
@@ -137,7 +137,7 @@ export function existsShell(abs: string): boolean {
 /** Create a directory and its parents. */
 export function mkdirpShell(abs: string): void {
   try {
-    bash('mkdir -p -- "$MIII_P"', abs)
+    bash('mkdir -p -- "$FORGELITE_P"', abs)
   } catch (err) {
     if (!(err instanceof NoShell)) throw err
     mkdirSync(abs, { recursive: true })
@@ -150,7 +150,7 @@ export function mkdirpShell(abs: string): void {
  */
 export function writeFileShell(abs: string, content: string): void {
   try {
-    bash(`mkdir -p -- "$(dirname -- "$MIII_P")" && cat > "$MIII_P"`, abs, Buffer.from(content, 'utf-8'))
+    bash(`mkdir -p -- "$(dirname -- "$FORGELITE_P")" && cat > "$FORGELITE_P"`, abs, Buffer.from(content, 'utf-8'))
   } catch (err) {
     if (!(err instanceof NoShell)) throw err
     mkdirSync(dirname(abs), { recursive: true })
@@ -214,24 +214,24 @@ export function replaceShell(abs: string, before: string, after: string): void {
   const blk = Buffer.from(block.text, 'utf-8')
   try {
     // stdin carries the replacement block followed by the expected result;
-    // MIII_BL says where one ends. It lands in a file first because head/tail
+    // FORGELITE_BL says where one ends. It lands in a file first because head/tail
     // on a pipe may over-read and lose bytes meant for the other half.
     bash(
       [
         'set -e',
-        'd=$(mktemp -d "${TMPDIR:-/tmp}/miii.XXXXXX")',
+        'd=$(mktemp -d "${TMPDIR:-/tmp}/ForgeLite.XXXXXX")',
         'trap \'rm -rf "$d"\' EXIT',
         'cat > "$d/in"',
         // BSD head rejects -c 0, so an empty block is made with a bare redirect.
-        'if [ "$MIII_BL" -gt 0 ]; then head -c "$MIII_BL" "$d/in" > "$d/blk"; else : > "$d/blk"; fi',
-        'tail -c +"$((MIII_BL + 1))" "$d/in" > "$d/want"',
-        'sed -e "${MIII_A}r $d/blk" -e "${MIII_A},${MIII_Z}d" "$MIII_P" > "$d/out"',
+        'if [ "$FORGELITE_BL" -gt 0 ]; then head -c "$FORGELITE_BL" "$d/in" > "$d/blk"; else : > "$d/blk"; fi',
+        'tail -c +"$((FORGELITE_BL + 1))" "$d/in" > "$d/want"',
+        'sed -e "${FORGELITE_A}r $d/blk" -e "${FORGELITE_A},${FORGELITE_Z}d" "$FORGELITE_P" > "$d/out"',
         'cmp -s "$d/out" "$d/want" || exit 3',
-        'cat "$d/out" > "$MIII_P"',
+        'cat "$d/out" > "$FORGELITE_P"',
       ].join('\n'),
       abs,
       Buffer.concat([blk, Buffer.from(after, 'utf-8')]),
-      { MIII_A: String(block.from), MIII_Z: String(block.to), MIII_BL: String(blk.length) },
+      { FORGELITE_A: String(block.from), FORGELITE_Z: String(block.to), FORGELITE_BL: String(blk.length) },
     )
   } catch (err) {
     // 3: sed's result didn't match. 127: sed/cmp/mktemp not installed.
@@ -292,10 +292,10 @@ export function removeOlderThanShell(dir: string, maxAgeMs: number): void {
   const minutes = Math.max(0, Math.floor(maxAgeMs / 60_000))
   try {
     bash(
-      '[ -d "$MIII_P" ] || exit 0; find "$MIII_P" -maxdepth 1 -type f -mmin +"$MIII_M" -delete',
+      '[ -d "$FORGELITE_P" ] || exit 0; find "$FORGELITE_P" -maxdepth 1 -type f -mmin +"$FORGELITE_M" -delete',
       dir,
       undefined,
-      { MIII_M: String(minutes) },
+      { FORGELITE_M: String(minutes) },
     )
   } catch (err) {
     if (!(err instanceof NoShell)) throw err

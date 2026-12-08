@@ -6,7 +6,7 @@ import { Composer } from '@/components/Composer'
 import { DiffStat, MessageView } from '@/components/MessageView'
 import { PermissionCard } from '@/components/PermissionCard'
 import { Sidebar } from '@/components/Sidebar'
-import { useMiii } from '@/hooks/useMiii'
+import { useForgeLite } from '@/hooks/useForgeLite'
 import { get, post, token } from '@/lib/api'
 import type { Answer, Checkpoint, WebMessage, WebState } from '@/lib/types'
 import { cn, fmtDuration, sessionTally } from '@/lib/utils'
@@ -14,14 +14,14 @@ import { cn, fmtDuration, sessionTally } from '@/lib/utils'
 function useTheme() {
   const [dark, setDark] = useState(() => {
     try {
-      const saved = localStorage.getItem('miii-theme')
+      const saved = localStorage.getItem('ForgeLite-theme')
       if (saved) return saved === 'dark'
     } catch { /* storage blocked */ }
     return matchMedia('(prefers-color-scheme: dark)').matches
   })
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
-    try { localStorage.setItem('miii-theme', dark ? 'dark' : 'light') } catch { /* storage blocked */ }
+    try { localStorage.setItem('ForgeLite-theme', dark ? 'dark' : 'light') } catch { /* storage blocked */ }
   }, [dark])
   return [dark, () => setDark((d) => !d)] as const
 }
@@ -70,7 +70,7 @@ function Tally({ messages }: { messages: WebMessage[] }) {
 }
 
 const STARTERS = [
-  { cmd: '/init', text: 'Write a MIII.md for this repo' },
+  { cmd: '/init', text: 'Write a FORGELITE.md for this repo' },
   { cmd: '/review', text: 'Review my uncommitted changes' },
   { cmd: '/plan', text: 'Plan before touching anything' },
 ]
@@ -79,10 +79,10 @@ function Welcome({ cwd, onPick }: { cwd: string; onPick: (text: string) => void 
   const name = cwd.split(/[\\/]/).filter(Boolean).pop() ?? cwd
   return (
     <div className="mx-auto mt-[14vh] max-w-xl text-center">
-      <div className="mb-4 font-mono text-sm text-primary">&gt;_ miii</div>
+      <div className="mb-4 font-mono text-sm text-primary">&gt;_ ForgeLite</div>
       <h1 className="mb-2 text-2xl font-semibold tracking-tight">What are we building?</h1>
       <p className="mb-7 text-muted-foreground">
-        miii can read, edit and run code in <span className="rounded bg-code px-1.5 py-0.5 font-mono text-sm text-foreground">{name}</span>
+        ForgeLite can read, edit and run code in <span className="rounded bg-code px-1.5 py-0.5 font-mono text-sm text-foreground">{name}</span>
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {STARTERS.map((s) => (
@@ -99,7 +99,7 @@ function Welcome({ cwd, onPick }: { cwd: string; onPick: (text: string) => void 
 function notify(title: string, body?: string) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return
   try {
-    const n = new Notification(`miii — ${title}`, { body, tag: 'miii', silent: false })
+    const n = new Notification(`ForgeLite — ${title}`, { body, tag: 'ForgeLite', silent: false })
     n.onclick = () => { window.focus(); n.close() }
   } catch { /* some browsers only allow notifications from a service worker */ }
 }
@@ -110,7 +110,7 @@ export function App() {
     setToast(text)
     setTimeout(() => setToast((t) => (t === text ? null : t)), 3500)
   }, [])
-  const { ready, state, messages, sessions, commands, modes, connected, unauthorized } = useMiii(showToast)
+  const { ready, state, messages, sessions, commands, modes, connected, unauthorized } = useForgeLite(showToast)
   const [dark, toggleTheme] = useTheme()
   const [sideOpen, setSideOpen] = useState(false)
   const [draft, setDraft] = useState<string | null>(null)
@@ -159,7 +159,7 @@ export function App() {
   }, [showToast])
 
   // Turns run long and people switch tabs. When this one is in the background
-  // and miii needs an answer or has finished, say so in the tab title and, if
+  // and ForgeLite needs an answer or has finished, say so in the tab title and, if
   // allowed, with a system notification.
   const [attention, setAttention] = useState<string | null>(null)
   const wasBusy = useRef(false)
@@ -184,7 +184,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    const base = state?.title ? `${state.title} · miii` : 'miii'
+    const base = state?.title ? `${state.title} · ForgeLite` : 'ForgeLite'
     document.title = attention ? `● ${attention} — ${base}` : base
   }, [state?.title, attention])
 
@@ -204,14 +204,14 @@ export function App() {
           <KeyRound className="mx-auto mb-4 size-10 text-primary" />
           <h1 className="mb-2 text-xl font-semibold">Open the link from your terminal</h1>
           <p className="text-muted-foreground">
-            This page needs the link <code className="rounded bg-code px-1 font-mono text-sm">miii web</code> printed when it started — it carries the key that lets this tab drive your agent.
+            This page needs the link <code className="rounded bg-code px-1 font-mono text-sm">ForgeLite web</code> printed when it started — it carries the key that lets this tab drive your agent.
           </p>
         </div>
       </div>
     )
   }
   if (!ready || !state) {
-    return <div className="grid h-full place-items-center text-muted-foreground">Connecting to miii…</div>
+    return <div className="grid h-full place-items-center text-muted-foreground">Connecting to ForgeLite…</div>
   }
 
   const answer = (a: Answer) => {
@@ -298,7 +298,7 @@ export function App() {
               )}
               <Composer state={state} commands={commands} modes={modes} draft={draft} onDraftUsed={clearDraft} onSent={onSent} onError={showToast} />
               <div className="hidden text-center text-[11px] text-muted-foreground/80 sm:block">
-                ⏎ send · ⇧⏎ newline · esc stop · ⇧⇥ mode · / commands · miii can make mistakes — review what it changes
+                ⏎ send · ⇧⏎ newline · esc stop · ⇧⇥ mode · / commands · ForgeLite can make mistakes — review what it changes
               </div>
             </div>
           </div>

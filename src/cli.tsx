@@ -14,12 +14,12 @@ cleanupSpill()
 
 const args = process.argv.slice(2)
 
-const HELP = `miii — local AI coding agent
+const HELP = `ForgeLite — local AI coding agent
 
 Usage
-  miii                          start the interactive session
-  miii -p "<prompt>"            run one turn and print the answer
-  cat file | miii -p "<task>"   the piped text is prepended to the prompt
+  ForgeLite                          start the interactive session
+  ForgeLite -p "<prompt>"            run one turn and print the answer
+  cat file | ForgeLite -p "<task>"   the piped text is prepended to the prompt
 
 Session
   -c, --continue                resume the most recent session
@@ -39,7 +39,7 @@ Everywhere
       --help                    this text
 
 Subcommands
-  miii fix [direction]          run the tests, fix what fails, repeat until green
+  ForgeLite fix [direction]          run the tests, fix what fails, repeat until green
       --check "<cmd>"           the check to make pass (default: inferred, e.g. npm test)
       --max-rounds <n>          fix attempts before giving up (default 5)
       --max-turns <n>           tool-use turns per attempt (default 20)
@@ -47,12 +47,12 @@ Subcommands
       --check-timeout <sec>     kill the check after this long (default 600)
       --output-format <fmt>     text (default) | json
       --permission-mode <mode>  acceptEdits (default) | bypass | default
-  miii web                      open miii in your browser (also: miii --web)
+  ForgeLite web                      open ForgeLite in your browser (also: ForgeLite --web)
       --port <n>                port to listen on (default 4747, next free one if taken)
       --no-open                 print the link instead of opening a browser
-  miii doctor                   grade your installed models on real tasks
-  miii provider [list|add|remove]
-  miii update                   install the latest release
+  ForgeLite doctor                   grade your installed models on real tasks
+  ForgeLite provider [list|add|remove]
+  ForgeLite update                   install the latest release
 `
 
 /**
@@ -93,8 +93,8 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
   process.exit(0)
 } else if (cmd === 'update' || args.includes('--update') || args.includes('-u')) {
   const { spawnSync } = await import('child_process')
-  console.log('Updating miii-agent…')
-  const r = spawnSync('npm', ['i', '-g', 'miii-agent@latest'], { stdio: 'inherit', shell: process.platform === 'win32' })
+  console.log('Updating forgelite…')
+  const r = spawnSync('npm', ['i', '-g', 'forgelite@latest'], { stdio: 'inherit', shell: process.platform === 'win32' })
   process.exit(r.status ?? 1)
 } else if (cmd === 'provider' || cmd === 'providers') {
   // Manage backends without launching the TUI, so a provider can be added from
@@ -126,18 +126,18 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
             : '—'
         console.log(`  ${p.name.padEnd(width)}  ${p.kind.padEnd(5)}  ${p.entry.baseUrl}  ${key}`)
       }
-      console.log('\nAdd one with: miii provider add <name> [apiKey]   (miii provider list --all to see names)')
+      console.log('\nAdd one with: ForgeLite provider add <name> [apiKey]   (ForgeLite provider list --all to see names)')
     }
     process.exit(0)
   } else {
-    console.error('usage: miii provider [list [--all] | add <name> [baseUrl] [apiKey] | remove <name>]')
+    console.error('usage: ForgeLite provider [list [--all] | add <name> [baseUrl] [apiKey] | remove <name>]')
     process.exit(1)
   }
 } else if (cmd === 'fix') {
   const { parseFixArgs, runFix } = await import('./fix/run.js')
   const parsed = parseFixArgs(args.slice(args.indexOf(cmd) + 1))
   if (!parsed.options) {
-    console.error(`miii: ${parsed.error}`)
+    console.error(`ForgeLite: ${parsed.error}`)
     process.exit(2)
   }
   process.exit(await runFix(parsed.options))
@@ -151,13 +151,13 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
 } else {
   const headless = parseHeadlessArgs(args)
   if (headless.error) {
-    console.error(`miii: ${headless.error}`)
+    console.error(`ForgeLite: ${headless.error}`)
     process.exit(2)
   }
 
   if (headless.options) {
     // Piped input becomes context above the prompt rather than replacing it, so
-    // `git diff | miii -p "review this"` has both the diff and the instruction.
+    // `git diff | ForgeLite -p "review this"` has both the diff and the instruction.
     // With no prompt flag argument at all, the piped text IS the prompt.
     const piped = (await readStdin()).trim()
     const opts = headless.options
@@ -167,7 +167,7 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
         : piped
       : opts.prompt
     if (!prompt.trim()) {
-      console.error('miii: -p needs a prompt, as an argument or on stdin')
+      console.error('ForgeLite: -p needs a prompt, as an argument or on stdin')
       process.exit(2)
     }
     process.exit(await runHeadless({ ...opts, prompt }))
@@ -185,7 +185,7 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
   }
   loadSettings()
   for (const problem of settingsProblems()) {
-    console.error(`miii: ignoring ${problem.path} (${problem.message})`)
+    console.error(`ForgeLite: ignoring ${problem.path} (${problem.message})`)
   }
 
   const resumeIdx = args.indexOf('--resume')

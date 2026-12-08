@@ -56,7 +56,7 @@ const components: Components = {
  */
 export const Markdown = memo(function Markdown({ text, streaming, className }: { text: string; streaming?: boolean; className?: string }) {
   return (
-    <div className={cn('prose-miii', streaming && 'is-streaming', className)}>
+    <div className={cn('prose-ForgeLite', streaming && 'is-streaming', className)}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{text}</ReactMarkdown>
     </div>
   )

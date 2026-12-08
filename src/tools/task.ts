@@ -4,7 +4,7 @@
  * The point is context, not parallelism. A question like "where does this
  * project handle retries" costs a dozen greps and half a dozen partial reads to
  * answer, and every one of them stays in the main conversation forever after.
- * On the small local models miii targets, that search *is* the context budget:
+ * On the small local models ForgeLite targets, that search *is* the context budget:
  * the model finds the answer and then has no room left to act on it. Run the
  * same search in a subagent and the main history gains three lines.
  *
@@ -32,7 +32,7 @@ interface Input {
  */
 const SUBAGENT_MAX_TURNS = 15
 
-/** Built lazily so a new .miii/agents file shows up without a restart. */
+/** Built lazily so a new .forgelite/agents file shows up without a restart. */
 function describeAgents(cwd: string): string {
   return loadAgents(cwd)
     .map((a) => `- ${a.name}: ${a.description}`)

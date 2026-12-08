@@ -16,17 +16,17 @@ export type UpdateStatus = 'idle' | 'downloading' | 'installed' | 'failed'
 export function updateBannerText(version: string, status: UpdateStatus): string {
   switch (status) {
     case 'downloading':
-      return `↑ v${version} downloading in the background — restart miii to apply`
+      return `↑ v${version} downloading in the background — restart ForgeLite to apply`
     case 'installed':
-      return `✓ v${version} installed — restart miii to apply`
+      return `✓ v${version} installed — restart ForgeLite to apply`
     case 'failed':
-      return `↑ v${version} update failed — run \`miii update\` manually`
+      return `↑ v${version} update failed — run \`ForgeLite update\` manually`
     default:
-      return `↑ v${version} available — run \`miii update\` to upgrade`
+      return `↑ v${version} available — run \`ForgeLite update\` to upgrade`
   }
 }
 
-/** The `>_` prompt mark that brands every miii surface. */
+/** The `>_` prompt mark that brands every ForgeLite surface. */
 const MARK = '>_'
 
 interface Props {
@@ -97,7 +97,7 @@ export function WelcomeBlock({
           paddingX={1}
         >
           <Text>
-            <Text color={C.blue} bold>{MARK} miii</Text>
+            <Text color={C.blue} bold>{MARK} ForgeLite</Text>
             <Text dimColor>{version ? `  v${version}` : ''}</Text>
           </Text>
           <StatusRow parts={parts} />
@@ -121,7 +121,7 @@ export function WelcomeBlock({
     <Box flexDirection="column">
       <Box marginBottom={1}>
         <Text>
-          <Text color={C.blue} bold>{MARK} miii</Text>
+          <Text color={C.blue} bold>{MARK} ForgeLite</Text>
           <Text dimColor>{version ? `  v${version}` : ''}</Text>
         </Text>
       </Box>
@@ -137,7 +137,7 @@ export function WelcomeBlock({
             siblings are separate flex children and each wraps on its own, which
             shreds the sentence on a narrow terminal. Nested <Text> is inline. */}
         <Text>
-          <Text color={C.blue}>{MARK}</Text> You are using <Text bold>miii</Text> in{' '}
+          <Text color={C.blue}>{MARK}</Text> You are using <Text bold>ForgeLite</Text> in{' '}
           <Text bold>{cwd}</Text>
         </Text>
 

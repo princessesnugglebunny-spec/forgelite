@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { join, relative } from 'path'
 import { read_file, readBudget } from './read_file.js'
 import { shedOldToolResults } from '../agent/loop.js'
-import type { MiiMessage } from '../agent/types.js'
+import type { ForgeLiteMessage } from '../agent/types.js'
 
 describe('read_file on a large file', () => {
   let dir: string
@@ -32,7 +32,7 @@ describe('read_file on a large file', () => {
 
 describe('shedOldToolResults', () => {
   const big = 'y'.repeat(40_000)
-  const history = (): MiiMessage[] => [
+  const history = (): ForgeLiteMessage[] => [
     { role: 'user', content: 'read them' },
     { role: 'assistant', content: [{ type: 'tool_use', id: 'a', name: 'read_file', input: {} }] },
     { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a', content: big }] },

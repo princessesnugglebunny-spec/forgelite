@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import type { AgentEvent, MiiMessage, ToolResultBlock, ToolUse } from './types.js'
+import type { AgentEvent, ForgeLiteMessage, ToolResultBlock, ToolUse } from './types.js'
 
 // Shared mutable state for the mocked modules. Declared via vi.hoisted so the
 // vi.mock factories (which are hoisted above imports) can reference it.
@@ -161,7 +161,7 @@ function call(name: string, args: Record<string, unknown> = {}) {
 
 interface DriveResult {
   events: AgentEvent[]
-  history: MiiMessage[]
+  history: ForgeLiteMessage[]
 }
 async function drive(overrides: Partial<Parameters<typeof runAgent>[0]> = {}): Promise<DriveResult> {
   const gen = runAgent({
@@ -186,7 +186,7 @@ function types(events: AgentEvent[]): string[] {
 }
 
 /** tool_result blocks of the message following the first assistant tool_use. */
-function firstResults(history: MiiMessage[]): ToolResultBlock[] {
+function firstResults(history: ForgeLiteMessage[]): ToolResultBlock[] {
   const i = history.findIndex(
     (m) => m.role === 'assistant' && Array.isArray(m.content) && m.content.some((b) => b.type === 'tool_use'),
   )
@@ -198,7 +198,7 @@ function firstResults(history: MiiMessage[]): ToolResultBlock[] {
  * message carrying tool_use blocks is immediately followed by a user message
  * whose tool_result blocks are one-per-use, in the same order, with matching ids.
  */
-function assertBlockOrdering(history: MiiMessage[]): void {
+function assertBlockOrdering(history: ForgeLiteMessage[]): void {
   for (let i = 0; i < history.length; i++) {
     const m = history[i]
     if (m.role !== 'assistant' || !Array.isArray(m.content)) continue
@@ -544,7 +544,7 @@ describe('runAgent output-cap nudge', () => {
   ]
 
   /** Every user-side string the model sees: prompts, nudges and tool results. */
-  function userTexts(history: MiiMessage[]): string[] {
+  function userTexts(history: ForgeLiteMessage[]): string[] {
     return history
       .filter((m) => m.role === 'user')
       .flatMap((m) =>
@@ -553,10 +553,10 @@ describe('runAgent output-cap nudge', () => {
           : m.content.map((b) => (b.type === 'tool_result' ? b.content : b.type === 'text' ? b.text : '')),
       )
   }
-  function count(history: MiiMessage[], needle: string): number {
+  function count(history: ForgeLiteMessage[], needle: string): number {
     return userTexts(history).reduce((n, t) => n + t.split(needle).length - 1, 0)
   }
-  function emptyAssistants(history: MiiMessage[]): MiiMessage[] {
+  function emptyAssistants(history: ForgeLiteMessage[]): ForgeLiteMessage[] {
     return history.filter(
       (m) =>
         m.role === 'assistant' &&
@@ -566,7 +566,7 @@ describe('runAgent output-cap nudge', () => {
     )
   }
   /** No two messages in a row share a role — what strict chat templates demand. */
-  function assertAlternates(history: MiiMessage[]): void {
+  function assertAlternates(history: ForgeLiteMessage[]): void {
     for (let i = 1; i < history.length; i++) expect(history[i].role).not.toBe(history[i - 1].role)
   }
 
@@ -627,7 +627,7 @@ describe('runAgent output-cap nudge', () => {
   })
 
   it('does not mutate the history the caller passed in', async () => {
-    const prior: MiiMessage[] = [
+    const prior: ForgeLiteMessage[] = [
       { role: 'user', content: 'earlier' },
       { role: 'assistant', content: [{ type: 'text', text: 'ok' }] },
     ]
@@ -998,7 +998,7 @@ describe('read-before-write guard', () => {
 
   beforeEach(() => {
     prevCwd = process.cwd()
-    dir = mkdtempSync(join(tmpdir(), 'miii-guard-'))
+    dir = mkdtempSync(join(tmpdir(), 'ForgeLite-guard-'))
     process.chdir(dir)
     writeFileSync(join(dir, file), 'alpha\nbeta\n', 'utf-8')
     ran.length = 0

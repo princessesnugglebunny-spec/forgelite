@@ -1,10 +1,10 @@
 /**
- * `miii web` — start the browser UI for the project in the current directory.
+ * `ForgeLite web` — start the browser UI for the project in the current directory.
  *
- *   miii web                 opens http://localhost:4747 in your browser
- *   miii web --port 8080     a fixed port (fails rather than moving if it's taken)
- *   miii web --no-open       just print the link (a remote box over an SSH tunnel)
- *   miii web -c              pick up the most recent session
+ *   ForgeLite web                 opens http://localhost:4747 in your browser
+ *   ForgeLite web --port 8080     a fixed port (fails rather than moving if it's taken)
+ *   ForgeLite web --no-open       just print the link (a remote box over an SSH tunnel)
+ *   ForgeLite web -c              pick up the most recent session
  */
 import { spawn } from 'child_process'
 import { configError } from '../config.js'
@@ -29,7 +29,7 @@ export async function runWeb(argv: string[]): Promise<number> {
   if (portIdx !== -1) {
     port = Number(argv[portIdx + 1])
     if (!Number.isInteger(port) || port < 0 || port > 65535) {
-      console.error('miii: --port needs a number between 0 and 65535')
+      console.error('ForgeLite: --port needs a number between 0 and 65535')
       return 2
     }
   }
@@ -44,12 +44,12 @@ export async function runWeb(argv: string[]): Promise<number> {
     if (notice) console.error(notice)
   }
   loadSettings()
-  for (const problem of settingsProblems()) console.error(`miii: ignoring ${problem.path} (${problem.message})`)
-  if (!clientDir()) console.error('miii: the web app is not built — run `npm run build` (the page will say so too)')
+  for (const problem of settingsProblems()) console.error(`ForgeLite: ignoring ${problem.path} (${problem.message})`)
+  if (!clientDir()) console.error('ForgeLite: the web app is not built — run `npm run build` (the page will say so too)')
 
   const mcp = await initMcp(process.cwd())
   for (const server of mcp) {
-    if (!server.connected) console.error(`miii: MCP server "${server.name}" unavailable — ${server.error}`)
+    if (!server.connected) console.error(`ForgeLite: MCP server "${server.name}" unavailable — ${server.error}`)
   }
 
   let web
@@ -61,12 +61,12 @@ export async function runWeb(argv: string[]): Promise<number> {
     })
   } catch (err) {
     const e = err as NodeJS.ErrnoException
-    console.error(e.code === 'EADDRINUSE' ? `miii: port ${port} is already in use — try another --port` : `miii: ${e.message}`)
+    console.error(e.code === 'EADDRINUSE' ? `ForgeLite: port ${port} is already in use — try another --port` : `ForgeLite: ${e.message}`)
     await closeMcp()
     return 1
   }
 
-  console.log(`\n  miii is running at ${web.url}\n`)
+  console.log(`\n  ForgeLite is running at ${web.url}\n`)
   console.log(`  project  ${process.cwd()}`)
   console.log('  only this machine can reach it; the link carries the key — don\'t share it')
   console.log('  ctrl+c to stop\n')
@@ -85,7 +85,7 @@ export async function runWeb(argv: string[]): Promise<number> {
     process.once('SIGTERM', () => void shutdown())
     // Started by `npm run dev:web`: Vite holds our stdin open, and it closing
     // means Vite is gone — however it went, including a kill that skips its cleanup.
-    if (process.env.MIII_WEB_EXIT_WITH_PARENT) {
+    if (process.env.FORGELITE_WEB_EXIT_WITH_PARENT) {
       process.stdin.on('close', () => void shutdown())
       process.stdin.on('end', () => void shutdown())
       process.stdin.resume()

@@ -2,8 +2,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFil
 import { dirname, join } from 'path'
 import { homedir } from 'os'
 
-/** Filename users drop in their project to steer miii, analogous to CLAUDE.md. */
-export const CONTEXT_FILENAME = 'MIII.md'
+/** Filename users drop in their project to steer ForgeLite, analogous to CLAUDE.md. */
+export const CONTEXT_FILENAME = 'FORGELITE.md'
 
 /** Hard cap so an oversized file cannot blow the context window. */
 export const MAX_CONTEXT_BYTES = 32 * 1024
@@ -23,11 +23,11 @@ const EMPTY: ProjectContext = { content: '', source: null, truncated: false }
 
 /** The user-wide instructions file — conventions that follow you between repos. */
 export function userContextPath(): string {
-  return join(homedir(), '.miii', CONTEXT_FILENAME)
+  return join(homedir(), '.forgelite', CONTEXT_FILENAME)
 }
 
 /**
- * Walk up from `cwd` to the filesystem root looking for MIII.md. Stops at the
+ * Walk up from `cwd` to the filesystem root looking for FORGELITE.md. Stops at the
  * first match (nearest to cwd wins) or at a directory containing `.git` (repo
  * boundary) — whichever comes first.
  */
@@ -58,7 +58,7 @@ function readContext(path: string | null): string {
 /**
  * Load the instructions in force for `cwd`.
  *
- * Two files, merged: `~/.miii/MIII.md` first, then the project's own. Order is
+ * Two files, merged: `~/.forgelite/FORGELITE.md` first, then the project's own. Order is
  * the precedence — a project that says "we use tabs" must win over a personal
  * file that says spaces, and models weight later instructions more heavily.
  * Never throws; a read failure is the same as no file.
@@ -93,7 +93,7 @@ export function loadProjectContext(cwd: string): ProjectContext {
 export type MemoryScope = 'project' | 'user'
 
 /**
- * Append one remembered line to a MIII.md, creating the file if needed.
+ * Append one remembered line to a FORGELITE.md, creating the file if needed.
  *
  * This is what `# some fact` in the input bar does. It is a one-line append
  * rather than anything cleverer on purpose: the file is the user's to edit, and
@@ -105,7 +105,7 @@ export function appendMemory(text: string, scope: MemoryScope, cwd = process.cwd
   const path = scope === 'user' ? userContextPath() : findContextFile(cwd) ?? join(cwd, CONTEXT_FILENAME)
   mkdirSync(dirname(path), { recursive: true })
   if (!existsSync(path)) {
-    writeFileSync(path, `# ${CONTEXT_FILENAME}\n\nInstructions for miii in this project.\n\n- ${line}\n`, 'utf8')
+    writeFileSync(path, `# ${CONTEXT_FILENAME}\n\nInstructions for ForgeLite in this project.\n\n- ${line}\n`, 'utf8')
     return path
   }
   const existing = readFileSync(path, 'utf8')

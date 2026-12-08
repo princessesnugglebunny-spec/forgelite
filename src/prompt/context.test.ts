@@ -11,14 +11,14 @@ import {
 
 let root: string
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'miii-ctx-'))
+  root = mkdtempSync(join(tmpdir(), 'ForgeLite-ctx-'))
 })
 afterEach(() => {
   rmSync(root, { recursive: true, force: true })
 })
 
 describe('findContextFile', () => {
-  it('finds MIII.md in cwd', () => {
+  it('finds FORGELITE.md in cwd', () => {
     const f = join(root, CONTEXT_FILENAME)
     writeFileSync(f, 'hi')
     expect(findContextFile(root)).toBe(f)

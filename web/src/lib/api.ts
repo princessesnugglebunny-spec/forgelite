@@ -1,9 +1,9 @@
 /**
- * The token `miii web` printed arrives in the URL fragment (never sent to a
+ * The token `ForgeLite web` printed arrives in the URL fragment (never sent to a
  * server, never in a Referer). It is moved to sessionStorage and scrubbed from
  * the address bar, so a screenshot or a copied URL doesn't carry it.
  */
-const KEY = 'miii-token'
+const KEY = 'ForgeLite-token'
 
 function readToken(): string | null {
   const m = location.hash.match(/token=([\w-]+)/)
@@ -18,7 +18,7 @@ function readToken(): string | null {
 export const token = readToken()
 
 export async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/${path}`, { headers: { 'x-miii-token': token ?? '' } })
+  const res = await fetch(`/api/${path}`, { headers: { 'x-forgelite-token': token ?? '' } })
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText)
   return res.json() as Promise<T>
 }
@@ -26,7 +26,7 @@ export async function get<T>(path: string): Promise<T> {
 export async function post(path: string, body: unknown = {}): Promise<void> {
   const res = await fetch(`/api/${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-miii-token': token ?? '' },
+    headers: { 'content-type': 'application/json', 'x-forgelite-token': token ?? '' },
     body: JSON.stringify(body),
   })
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText)

@@ -40,7 +40,7 @@ function reduce(s: Store, a: Action): Store {
 const EMPTY: Store = { ready: false, state: null, messages: [], sessions: [], commands: [], modes: [] }
 
 /** Live view of the agent. Reconnects on its own; each reconnect starts from a fresh `hello`. */
-export function useMiii(onToast: (text: string) => void) {
+export function useForgeLite(onToast: (text: string) => void) {
   const [store, dispatch] = useReducer(reduce, EMPTY)
   const [connected, setConnected] = useState(false)
   const [unauthorized, setUnauthorized] = useState(false)

@@ -1,14 +1,14 @@
 /**
- * Folder trust — whether a project's own `.miii/` config may act on this machine.
+ * Folder trust — whether a project's own `.forgelite/` config may act on this machine.
  *
- * `.miii/settings.json` can declare hooks (shell commands), MCP servers
- * (programs miii starts), standing allow rules, a starting permission mode and
- * env for every command. `.miii/permissions.json` holds allow rules. All of that
- * is checked in, so cloning a repo and running `miii` in it would otherwise hand
+ * `.forgelite/settings.json` can declare hooks (shell commands), MCP servers
+ * (programs ForgeLite starts), standing allow rules, a starting permission mode and
+ * env for every command. `.forgelite/permissions.json` holds allow rules. All of that
+ * is checked in, so cloning a repo and running `ForgeLite` in it would otherwise hand
  * the repo's author a shell on your machine before you typed a word.
  *
  * So project config is ignored until you say otherwise. A yes is remembered in
- * ~/.miii/trusted.json against the folder's real path *and* a hash of those
+ * ~/.forgelite/trusted.json against the folder's real path *and* a hash of those
  * files: a `git pull` that changes them asks again, because what you trusted is
  * not what is there any more.
  *
@@ -20,12 +20,12 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFil
 import { homedir } from 'os'
 import { join } from 'path'
 
-/** The files trust covers. All live in `<cwd>/.miii/`. */
+/** The files trust covers. All live in `<cwd>/.forgelite/`. */
 export const PROJECT_CONFIG_FILES = ['settings.json', 'settings.local.json', 'permissions.json']
 
 /** Resolved per call, not at import: tests and the CLI both move HOME and cwd. */
 function storePath(): string {
-  return join(homedir(), '.miii', 'trusted.json')
+  return join(homedir(), '.forgelite', 'trusted.json')
 }
 
 function real(p: string): string {
@@ -38,7 +38,7 @@ function real(p: string): string {
 
 /** The project config files that exist here. */
 export function projectConfigFiles(cwd: string = process.cwd()): string[] {
-  return PROJECT_CONFIG_FILES.map((name) => join(cwd, '.miii', name)).filter((p) => existsSync(p))
+  return PROJECT_CONFIG_FILES.map((name) => join(cwd, '.forgelite', name)).filter((p) => existsSync(p))
 }
 
 /** One hash over every config file's name and bytes, or null when there are none. */
@@ -46,7 +46,7 @@ export function projectConfigHash(cwd: string = process.cwd()): string | null {
   const hash = createHash('sha256')
   let any = false
   for (const name of PROJECT_CONFIG_FILES) {
-    const path = join(cwd, '.miii', name)
+    const path = join(cwd, '.forgelite', name)
     if (!existsSync(path)) continue
     any = true
     hash.update(name).update('\0')
@@ -71,14 +71,14 @@ function readStore(): Record<string, string> {
 
 function writeStore(projects: Record<string, string>): void {
   const path = storePath()
-  mkdirSync(join(homedir(), '.miii'), { recursive: true })
+  mkdirSync(join(homedir(), '.forgelite'), { recursive: true })
   const tmp = path + '.tmp'
   writeFileSync(tmp, JSON.stringify({ projects }, null, 2), 'utf-8')
   renameSync(tmp, path)
 }
 
 /**
- * May this folder's `.miii/` config act? True when there is none to act, when
+ * May this folder's `.forgelite/` config act? True when there is none to act, when
  * the folder is your home directory (where "project" config is your own user
  * config), or when you trusted exactly these files.
  */
@@ -113,7 +113,7 @@ function readJson(path: string): Record<string, unknown> {
 export function describeProjectConfig(cwd: string = process.cwd()): string[] {
   const lines: string[] = []
   for (const name of ['settings.json', 'settings.local.json']) {
-    const path = join(cwd, '.miii', name)
+    const path = join(cwd, '.forgelite', name)
     if (!existsSync(path)) continue
     const s = readJson(path)
     const hooks = (s.hooks ?? {}) as Record<string, Array<{ hooks?: Array<{ command?: string }> }>>
@@ -135,7 +135,7 @@ export function describeProjectConfig(cwd: string = process.cwd()): string[] {
     const env = s.env && typeof s.env === 'object' ? Object.keys(s.env) : []
     if (env.length) lines.push(`sets env for every command: ${env.join(', ')}`)
   }
-  const perms = readJson(join(cwd, '.miii', 'permissions.json'))
+  const perms = readJson(join(cwd, '.forgelite', 'permissions.json'))
   if (Array.isArray(perms.rules)) {
     for (const r of perms.rules as Array<{ tool?: string; pattern?: string }>) {
       if (r?.tool) lines.push(`auto-allows ${r.tool}(${r.pattern ?? '*'})`)
@@ -144,12 +144,12 @@ export function describeProjectConfig(cwd: string = process.cwd()): string[] {
   return lines
 }
 
-/** The stderr line for a mode that cannot ask — headless, `miii fix`, a non-TTY web start. */
+/** The stderr line for a mode that cannot ask — headless, `ForgeLite fix`, a non-TTY web start. */
 export function untrustedNotice(cwd: string = process.cwd()): string | null {
   if (isProjectTrusted(cwd)) return null
   return (
-    'miii: ignoring this project\'s .miii/ settings and permissions — the folder is not trusted yet. ' +
-    'Run `miii` here once and answer yes to trust it.'
+    'ForgeLite: ignoring this project\'s .forgelite/ settings and permissions — the folder is not trusted yet. ' +
+    'Run `ForgeLite` here once and answer yes to trust it.'
   )
 }
 
@@ -161,12 +161,12 @@ export async function confirmTrust(cwd: string = process.cwd()): Promise<boolean
   if (isProjectTrusted(cwd)) return true
   if (!process.stdin.isTTY || !process.stderr.isTTY) return false
   const err = process.stderr
-  err.write(`\n  This folder has its own miii config (.miii/) that you have not trusted yet:\n\n`)
+  err.write(`\n  This folder has its own ForgeLite config (.forgelite/) that you have not trusted yet:\n\n`)
   const lines = describeProjectConfig(cwd)
   for (const line of lines.length ? lines : ['(nothing that runs — permission rules or settings only)']) {
     err.write(`    • ${line}\n`)
   }
-  err.write(`\n  Only trust it if you trust whoever wrote this repo. Without trust, miii\n`)
+  err.write(`\n  Only trust it if you trust whoever wrote this repo. Without trust, ForgeLite\n`)
   err.write(`  ignores it and asks before every command and edit.\n\n`)
   const { createInterface } = await import('readline')
   const rl = createInterface({ input: process.stdin, output: err })

@@ -6,12 +6,12 @@
  * pull request against this repo for every integration anyone wants, which does
  * not scale and should not have to.
  *
- * Deliberately small. miii needs three things from the protocol — handshake,
+ * Deliberately small. ForgeLite needs three things from the protocol — handshake,
  * list the tools, call one — and implementing those directly is a few hundred
  * lines with no dependency, versus pulling the SDK and its transitive tree into
  * a CLI whose whole pitch is that it installs in one command. Prompts,
  * resources, sampling and server-initiated requests are not implemented; a
- * server that offers them still works, miii just ignores those capabilities.
+ * server that offers them still works, ForgeLite just ignores those capabilities.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import type { McpServer } from '../settings.js'
@@ -302,7 +302,7 @@ function expandEnv(value: string): string {
  * Throws on failure rather than returning a half-built connection: a server
  * that cannot be reached must not contribute a tool the model will then call
  * into the void. The caller reports which server failed and carries on without
- * it — one broken MCP entry should never stop miii from starting.
+ * it — one broken MCP entry should never stop ForgeLite from starting.
  */
 export async function connectServer(name: string, spec: McpServer): Promise<McpConnection> {
   let transport: Transport
@@ -330,7 +330,7 @@ export async function connectServer(name: string, spec: McpServer): Promise<McpC
       {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: {},
-        clientInfo: { name: 'miii', version: '1' },
+        clientInfo: { name: 'ForgeLite', version: '1' },
       },
       CONNECT_TIMEOUT_MS,
     )

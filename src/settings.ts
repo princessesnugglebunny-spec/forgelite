@@ -1,16 +1,16 @@
 /**
  * Unified settings — one file per scope, merged in a fixed precedence order.
  *
- * Config (`~/.miii/config.json`) stays what it is: which model, which provider,
+ * Config (`~/.forgelite/config.json`) stays what it is: which model, which provider,
  * which effort. That is *your* machine's setup and it does not belong in a repo.
  * Settings are the other half — what the project does, and what it is allowed to
  * do here: hooks, MCP servers, standing permission rules, the mode a session
  * starts in. Those are per-project and meant to be checked in, so they live
  * beside the code rather than in your home directory.
  *
- *   ~/.miii/settings.json            user scope   — yours, in every project
- *   <cwd>/.miii/settings.json        project      — checked in, shared
- *   <cwd>/.miii/settings.local.json  local        — yours, this project, gitignored
+ *   ~/.forgelite/settings.json            user scope   — yours, in every project
+ *   <cwd>/.forgelite/settings.json        project      — checked in, shared
+ *   <cwd>/.forgelite/settings.local.json  local        — yours, this project, gitignored
  *
  * Later files win. The merge is not a blind object spread: a hook list is
  * *appended* to rather than replaced, because a project adding a lint gate must
@@ -68,7 +68,7 @@ export interface McpStdioServer {
   /**
    * Declares every tool on this server side-effect free. Read-only servers are
    * the only ones offered in plan mode — see toolsForMode(). It is a claim the
-   * server's author makes and miii cannot verify, so it is opt-in per server
+   * server's author makes and ForgeLite cannot verify, so it is opt-in per server
    * rather than inferred from a tool name.
    */
   readOnly?: boolean
@@ -114,9 +114,9 @@ export type SettingsScope = 'user' | 'project' | 'local'
 export const SETTINGS_SCOPES: SettingsScope[] = ['user', 'project', 'local']
 
 export function settingsPath(scope: SettingsScope, cwd: string = process.cwd()): string {
-  if (scope === 'user') return join(homedir(), '.miii', 'settings.json')
-  if (scope === 'project') return join(cwd, '.miii', 'settings.json')
-  return join(cwd, '.miii', 'settings.local.json')
+  if (scope === 'user') return join(homedir(), '.forgelite', 'settings.json')
+  if (scope === 'project') return join(cwd, '.forgelite', 'settings.json')
+  return join(cwd, '.forgelite', 'settings.local.json')
 }
 
 /** A settings file that exists but does not parse. Surfaced, never guessed at. */

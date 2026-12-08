@@ -1,12 +1,12 @@
 #!/usr/bin/env sh
-# miii installer / updater
+# ForgeLite installer / updater
 #
-#   curl -fsSL https://raw.githubusercontent.com/maruakshay/miii-cli/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/forgelite/ForgeLite-cli/main/install.sh | sh
 #
 # Re-run any time to update to the latest release.
 set -eu
 
-PKG="miii-agent"
+PKG="forgelite"
 GREEN="$(printf '\033[32m')"; YELLOW="$(printf '\033[33m')"; RED="$(printf '\033[31m')"; DIM="$(printf '\033[2m')"; RESET="$(printf '\033[0m')"
 
 info()  { printf '%s\n' "${GREEN}==>${RESET} $*"; }
@@ -42,14 +42,14 @@ else
   die "Install failed."
 fi
 
-VERSION="$(miii --version 2>/dev/null || npm view "$PKG" version 2>/dev/null || echo '')"
+VERSION="$(ForgeLite --version 2>/dev/null || npm view "$PKG" version 2>/dev/null || echo '')"
 info "Done.${VERSION:+ ${DIM}($PKG $VERSION)${RESET}}"
 
 # --- Ollama hint ---
 if ! command -v ollama >/dev/null 2>&1; then
-  warn "Ollama not detected. miii needs a local model server."
+  warn "Ollama not detected. ForgeLite needs a local model server."
   printf '%s\n' "${DIM}   Install: https://ollama.com/download${RESET}"
   printf '%s\n' "${DIM}   Then:    ollama pull qwen2.5-coder:14b${RESET}"
 fi
 
-printf '\n%s\n' "Run ${GREEN}miii${RESET} to start."
+printf '\n%s\n' "Run ${GREEN}ForgeLite${RESET} to start."

@@ -1,6 +1,6 @@
 import type { OllamaMessage } from '../llm/types.js'
 import { resolveToolName } from './normalize.js'
-import type { MiiMessage, ContentBlock, ToolUse, ToolResultBlock } from './types.js'
+import type { ForgeLiteMessage, ContentBlock, ToolUse, ToolResultBlock } from './types.js'
 
 export function mintToolUseId(): string {
   const rand = Math.random().toString(36).slice(2, 14)
@@ -13,7 +13,7 @@ export function mintToolUseId(): string {
  * emitted immediately after the assistant message that produced the tool_use,
  * preserving the same order as the tool_use blocks. No interleaving.
  */
-export function toOllamaMessages(history: MiiMessage[], system: string): OllamaMessage[] {
+export function toOllamaMessages(history: ForgeLiteMessage[], system: string): OllamaMessage[] {
   const out: OllamaMessage[] = [{ role: 'system', content: system }]
 
   for (const msg of history) {

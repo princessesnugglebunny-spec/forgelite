@@ -1,7 +1,7 @@
 /**
  * copy — turn the transcript into text for the clipboard.
  *
- * The rendered transcript is Ink's, not the terminal's: it lives in miii's own
+ * The rendered transcript is Ink's, not the terminal's: it lives in ForgeLite's own
  * viewport, is repainted on every frame, and the mouse drag that would select
  * it is taken by mouse reporting. So instead of fighting for the selection,
  * `/copy` (and ctrl+y) lift the underlying text straight out of the message
@@ -59,7 +59,7 @@ function wholeConversation(messages: ChatMessage[]): string {
   const parts: string[] = []
   for (const m of messages) {
     const body = m.content.trim()
-    if (body) parts.push(`${m.role === 'user' ? '>' : 'miii:'} ${body}`)
+    if (body) parts.push(`${m.role === 'user' ? '>' : 'ForgeLite:'} ${body}`)
     for (const r of m.tool_results ?? []) {
       if (r.content.trim()) parts.push(`[${r.is_error ? 'error' : 'tool output'}]\n${r.content.trim()}`)
     }

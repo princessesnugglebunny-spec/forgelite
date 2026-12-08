@@ -262,7 +262,7 @@ export function useKeyboard(opts: KeyboardOptions) {
    * Hard-clear the terminal: erase the screen AND the scrollback buffer, then
    * home the cursor (\x1b[2J = screen, \x1b[3J = scrollback, \x1b[H = home).
    * The transcript itself is state (cleared alongside this), so this is only
-   * about the terminal's own buffer: anything printed before miii started, and
+   * about the terminal's own buffer: anything printed before ForgeLite started, and
    * whatever Ink last painted, so the fresh session opens on a clean screen.
    */
   function hardClear() {
@@ -331,7 +331,7 @@ export function useKeyboard(opts: KeyboardOptions) {
   function showPermissions() {
     const sections = (['project', 'user'] as const).map((scope) => {
       const rules = loadScopedRules(scope)
-      const where = scope === 'project' ? '`.miii/permissions.json` (this project)' : '`~/.miii/permissions.json` (every project)'
+      const where = scope === 'project' ? '`.forgelite/permissions.json` (this project)' : '`~/.forgelite/permissions.json` (every project)'
       if (!rules.length) return `**${scope}** — ${where}\n\nnothing saved yet.`
       const lines = rules.map((r) => `- \`${r.tool}\` → \`${r.pattern}\``).join('\n')
       return `**${scope}** — ${where}\n\n${lines}`
@@ -407,7 +407,7 @@ export function useKeyboard(opts: KeyboardOptions) {
 
   useInput((char, key) => {
     // --- mouse ---
-    // The transcript lives in miii's own viewport, so wheel notches scroll it
+    // The transcript lives in ForgeLite's own viewport, so wheel notches scroll it
     // (the terminal's scrollback isn't in play). Every report is swallowed here
     // so an escape sequence can never land in the prompt — a spin of the wheel
     // packs several into one chunk, so they're drained as a batch and the wheel
@@ -468,7 +468,7 @@ export function useKeyboard(opts: KeyboardOptions) {
     // Ctrl+Y yanks the last reply to the clipboard — /copy for anything else.
     if (key.ctrl && char === 'y') { copyToClipboard('last'); return }
     // Ctrl+S hands the mouse back to the terminal — the fallback for a terminal
-    // where miii's own drag selection misbehaves. The wheel stops scrolling the
+    // where ForgeLite's own drag selection misbehaves. The wheel stops scrolling the
     // transcript while it's off (pgup/pgdn still do), which is the trade the
     // notice spells out.
     if (key.ctrl && char === 's') {
@@ -860,13 +860,13 @@ export function useKeyboard(opts: KeyboardOptions) {
             }
           }
         } else if (custom) {
-          // A Markdown file under .miii/commands. Its body becomes the prompt,
+          // A Markdown file under .forgelite/commands. Its body becomes the prompt,
           // so from here on it is an ordinary turn — which is the point: a
           // custom command is a saved message, not a new kind of thing.
           setNotice(null)
           sendMessage(expandCommand(custom.command.body, custom.args))
         } else if (trimmed.startsWith('#')) {
-          // `# fact` appends to the project's MIII.md, `## fact` to yours. It is
+          // `# fact` appends to the project's FORGELITE.md, `## fact` to yours. It is
           // a write, not a message: nothing is sent to the model, because the
           // point is that the next turn — and every turn after it — reads it.
           const user = trimmed.startsWith('##')

@@ -3,8 +3,8 @@
  * much gets asked at all.
  *
  * Rules live in two files, both `{ rules: [{ tool, pattern }] }`:
- *   <cwd>/.miii/permissions.json   project scope — where "always" writes
- *   ~/.miii/permissions.json       user scope — applies in every project
+ *   <cwd>/.forgelite/permissions.json   project scope — where "always" writes
+ *   ~/.forgelite/permissions.json       user scope — applies in every project
  * Both are read on every call; the project file is written by default because a
  * rule's subject is usually project-relative. A path pattern like "src/index.ts"
  * saved globally would auto-allow that path in *every* repo you ever open, which
@@ -99,7 +99,7 @@ export function nextMode(mode: PermissionMode): PermissionMode {
 /** Where an "always" answer is persisted. */
 export type RuleScope = 'project' | 'user'
 
-const USER_RULES_DIR = join(homedir(), '.miii')
+const USER_RULES_DIR = join(homedir(), '.forgelite')
 
 /**
  * Resolved lazily rather than at module load: the project scope follows the
@@ -107,7 +107,7 @@ const USER_RULES_DIR = join(homedir(), '.miii')
  * directory the process happened to start in.
  */
 function rulesDir(scope: RuleScope): string {
-  return scope === 'user' ? USER_RULES_DIR : join(process.cwd(), '.miii')
+  return scope === 'user' ? USER_RULES_DIR : join(process.cwd(), '.forgelite')
 }
 
 function rulesPath(scope: RuleScope): string {

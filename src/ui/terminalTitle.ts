@@ -1,6 +1,6 @@
 /**
  * Set the terminal tab/window title to the active session summary, Claude
- * Code-style, so a backgrounded `miii` tab reads "✳ Fix the auth bug" instead
+ * Code-style, so a backgrounded `ForgeLite` tab reads "✳ Fix the auth bug" instead
  * of the bare process name (`node`). Uses the OSC 2 escape (window title);
  * harmless on terminals that ignore it. No-op when stdout isn't a TTY.
  */

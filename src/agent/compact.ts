@@ -12,7 +12,7 @@
  * tool_use block can never be separated from the tool_result that answers it.
  */
 import { chat } from '../llm/client.js'
-import type { MiiMessage, ContentBlock } from './types.js'
+import type { ForgeLiteMessage, ContentBlock } from './types.js'
 
 /** Rough tokens-per-character; good enough for budgeting, never for billing. */
 export const CHARS_PER_TOKEN = 4
@@ -45,7 +45,7 @@ export function estimateTokens(text: string): number {
  * Counts every tool result in full: `flatten` trims them for the summariser,
  * and measuring through it hid a 50K-token file read from the context meter.
  */
-export function estimateHistoryTokens(history: MiiMessage[]): number {
+export function estimateHistoryTokens(history: ForgeLiteMessage[]): number {
   let chars = 0
   for (const m of history) {
     if (!Array.isArray(m.content)) { chars += m.content.length; continue }
@@ -63,7 +63,7 @@ function truncate(text: string, max: number): string {
 }
 
 /** Flatten one message to the plain-text line(s) the summariser sees. */
-function flatten(m: MiiMessage): string {
+function flatten(m: ForgeLiteMessage): string {
   const blocks: ContentBlock[] = Array.isArray(m.content)
     ? m.content
     : [{ type: 'text', text: m.content }]
@@ -87,7 +87,7 @@ function flatten(m: MiiMessage): string {
  * transcript that doesn't fit keeps a quarter of the head and the rest of the
  * tail, with the drop marked in between.
  */
-function renderTranscript(history: MiiMessage[], budget = TRANSCRIPT_BUDGET): string {
+function renderTranscript(history: ForgeLiteMessage[], budget = TRANSCRIPT_BUDGET): string {
   const full = history.map(flatten).filter(Boolean).join('\n')
   if (full.length <= budget) return full
   const head = Math.floor(budget * 0.25)
@@ -100,7 +100,7 @@ function renderTranscript(history: MiiMessage[], budget = TRANSCRIPT_BUDGET): st
  * feeding tool output back. Only these are safe places to cut history: cutting
  * anywhere else can orphan a tool_use from its tool_result.
  */
-function isUserTurn(m: MiiMessage): boolean {
+function isUserTurn(m: ForgeLiteMessage): boolean {
   if (m.role !== 'user') return false
   if (typeof m.content === 'string') return true
   return !m.content.some((b) => b.type === 'tool_result')
@@ -114,7 +114,7 @@ function isUserTurn(m: MiiMessage): boolean {
  * everything would summarise an empty transcript and free nothing, so at least
  * half the conversation always gets folded into the recap.
  */
-function tailStart(history: MiiMessage[], tokenBudget: number): number {
+function tailStart(history: ForgeLiteMessage[], tokenBudget: number): number {
   const earliest = Math.max(1, Math.floor(history.length / 2))
   let best = -1
   for (let i = history.length - 1; i >= earliest; i--) {
@@ -161,7 +161,7 @@ export interface CompactResult {
   /** The recap the model wrote. */
   summary: string
   /** Rebuilt history: recap, acknowledgement, then the preserved tail. */
-  history: MiiMessage[]
+  history: ForgeLiteMessage[]
   /** How many messages were folded into the recap. */
   droppedMessages: number
   /** How many trailing messages survived verbatim. */
@@ -177,7 +177,7 @@ export interface CompactResult {
  */
 export async function compactHistory(
   model: string,
-  history: MiiMessage[],
+  history: ForgeLiteMessage[],
   opts: CompactOptions = {},
 ): Promise<CompactResult> {
   if (!history.length) throw new Error('nothing to compact')
@@ -203,7 +203,7 @@ export async function compactHistory(
   const summary = out.trim()
   if (summary.length < 40) throw new Error('the model returned an empty summary')
 
-  const rebuilt: MiiMessage[] = [
+  const rebuilt: ForgeLiteMessage[] = [
     { role: 'user', content: COMPACT_PREAMBLE + summary },
     { role: 'assistant', content: COMPACT_ACK },
     ...tail,

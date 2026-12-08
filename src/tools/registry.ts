@@ -11,7 +11,7 @@ import { task } from './task.js'
 import { mcpTools, readOnlyMcpToolNames } from '../mcp/registry.js'
 import type { PermissionMode } from '../permissions/policy.js'
 
-/** miii's own tools. MCP servers contribute the rest at runtime — see allTools(). */
+/** ForgeLite's own tools. MCP servers contribute the rest at runtime — see allTools(). */
 export const TOOLS: Tool[] = [
   edit_file as unknown as Tool,
   read_file as unknown as Tool,
@@ -52,7 +52,7 @@ const PLAN_TOOL_NAMES = new Set([
  * it is supposed to be doing the work invites it to stall.
  *
  * An MCP tool is offered in plan mode only when its server declared itself
- * read-only. miii cannot tell whether a server's `create_issue` writes
+ * read-only. ForgeLite cannot tell whether a server's `create_issue` writes
  * something, so the safe default is to withhold it and let the settings file
  * say otherwise.
  */

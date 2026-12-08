@@ -30,7 +30,7 @@ function repairKind(repair: string): string {
  * process-global; never run two scenarios concurrently.
  */
 export async function runScenario(model: string, s: Scenario): Promise<Result> {
-  const dir = mkdtempSync(join(tmpdir(), 'miii-eval-'))
+  const dir = mkdtempSync(join(tmpdir(), 'ForgeLite-eval-'))
   const prevCwd = process.cwd()
 
   for (const [rel, content] of Object.entries(s.files ?? {})) {

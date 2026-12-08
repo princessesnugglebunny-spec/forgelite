@@ -17,7 +17,7 @@ export interface ProviderEntry {
   /**
    * Environment variable to read the key from at request time. Preferred over
    * `apiKey`: the secret stays in the shell profile / secret manager instead of
-   * landing in ~/.miii/config.json.
+   * landing in ~/.forgelite/config.json.
    */
   apiKeyEnv?: string
   /** Path between baseUrl and the endpoint for openai-type providers. */
@@ -75,7 +75,7 @@ export interface Config {
   // shows a real value instead of "— ctx" while the live `show` request loads.
   modelContexts?: Record<string, number>
   // When true (default), a detected newer release is installed in the background
-  // on launch. Set false to keep the manual `miii update` flow only.
+  // on launch. Set false to keep the manual `ForgeLite update` flow only.
   autoUpdate?: boolean
   // Upper bound on num_ctx sent to Ollama. Models advertise huge training
   // windows (e.g. 131072); allocating that as KV cache OOMs / slows small
@@ -110,7 +110,7 @@ export const EFFORT_OPTIONS: Record<Effort, { temperature: number; num_predict: 
   high:   { temperature: 1.0, num_predict: -1 },
 }
 
-const CONFIG_DIR = join(homedir(), '.miii')
+const CONFIG_DIR = join(homedir(), '.forgelite')
 const CONFIG_PATH = join(CONFIG_DIR, 'config.json')
 
 // Built-in providers, always present so a fresh install can talk to a local
@@ -182,7 +182,7 @@ export function configError(): string | null {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     return (
-      `miii: ignoring unreadable ${CONFIG_PATH} (${msg}).\n` +
+      `ForgeLite: ignoring unreadable ${CONFIG_PATH} (${msg}).\n` +
       `      Running with defaults. Fix the JSON or delete the file to reset.`
     )
   }

@@ -1,5 +1,5 @@
 /**
- * Per-round undo for `miii fix`.
+ * Per-round undo for `ForgeLite fix`.
  *
  * The session checkpointer (session/checkpoint.ts) is built for a person
  * scrolling back through turns: it persists to disk and is keyed by

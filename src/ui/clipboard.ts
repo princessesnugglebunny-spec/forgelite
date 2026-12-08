@@ -100,7 +100,7 @@ function readWindows(out: string): string | null {
  * available, so the caller can say so rather than silently doing nothing.
  *
  * A terminal app can't reach the clipboard on its own: the selection the user
- * would normally drag over is owned by the terminal, and miii's mouse reporting
+ * would normally drag over is owned by the terminal, and ForgeLite's mouse reporting
  * takes the drag before it gets there. So we shell out to the platform's
  * clipboard tool, and fall back to OSC 52 — the escape sequence that asks the
  * *terminal* to set the clipboard, which is the only thing that works over SSH.
@@ -147,7 +147,7 @@ function writeOsc52(text: string): boolean {
 }
 
 export function readClipboardImage(): string | null {
-  const out = join(tmpdir(), `miii-clip-${Date.now()}-${Math.random().toString(36).slice(2)}.png`)
+  const out = join(tmpdir(), `ForgeLite-clip-${Date.now()}-${Math.random().toString(36).slice(2)}.png`)
   if (process.platform === 'darwin') return readMac(out)
   if (process.platform === 'linux') return readLinux(out)
   if (process.platform === 'win32') return readWindows(out)

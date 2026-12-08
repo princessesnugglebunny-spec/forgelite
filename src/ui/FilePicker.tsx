@@ -3,7 +3,7 @@ import { readdirSync } from 'fs'
 import { join, relative } from 'path'
 import { C } from './theme.js'
 
-const IGNORE = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', '.miii'])
+const IGNORE = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', '.forgelite'])
 const MAX_RESULTS = 10
 const MAX_SCAN = 2000
 const CACHE_TTL_MS = 2000

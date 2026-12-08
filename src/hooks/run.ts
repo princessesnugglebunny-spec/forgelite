@@ -11,7 +11,7 @@
  *   "hooks": {
  *     "PostToolUse": [
  *       { "matcher": "edit_file|write_file",
- *         "hooks": [{ "command": "npx prettier --write $MIII_TOOL_PATH" }] }
+ *         "hooks": [{ "command": "npx prettier --write $FORGELITE_TOOL_PATH" }] }
  *     ]
  *   }
  *
@@ -97,11 +97,11 @@ function hookEnv(payload: HookPayload): Record<string, string> {
   const command = payload.tool_input?.command
   return {
     ...settingsEnv(payload.cwd),
-    MIII_PROJECT_DIR: payload.cwd,
-    MIII_HOOK_EVENT: payload.hook_event_name,
-    ...(payload.tool_name ? { MIII_TOOL_NAME: payload.tool_name } : {}),
-    ...(typeof path === 'string' ? { MIII_TOOL_PATH: path } : {}),
-    ...(typeof command === 'string' ? { MIII_TOOL_COMMAND: command } : {}),
+    FORGELITE_PROJECT_DIR: payload.cwd,
+    FORGELITE_HOOK_EVENT: payload.hook_event_name,
+    ...(payload.tool_name ? { FORGELITE_TOOL_NAME: payload.tool_name } : {}),
+    ...(typeof path === 'string' ? { FORGELITE_TOOL_PATH: path } : {}),
+    ...(typeof command === 'string' ? { FORGELITE_TOOL_COMMAND: command } : {}),
   }
 }
 

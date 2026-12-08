@@ -5,7 +5,7 @@ import {
   toOllamaMessages,
   looksLikeLeakedToolCall,
 } from './adapter.js'
-import type { MiiMessage, ToolUse } from './types.js'
+import type { ForgeLiteMessage, ToolUse } from './types.js'
 
 const KNOWN = ['read_file', 'edit_file', 'run_bash']
 
@@ -193,7 +193,7 @@ describe('toOllamaMessages', () => {
   })
 
   it('maps assistant tool_use blocks to tool_calls', () => {
-    const history: MiiMessage[] = [
+    const history: ForgeLiteMessage[] = [
       {
         role: 'assistant',
         content: [
@@ -212,7 +212,7 @@ describe('toOllamaMessages', () => {
   })
 
   it('emits one role:tool message per tool_result, in order, after the assistant', () => {
-    const history: MiiMessage[] = [
+    const history: ForgeLiteMessage[] = [
       {
         role: 'assistant',
         content: [
