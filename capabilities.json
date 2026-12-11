@@ -1,0 +1,41 @@
+{
+  "$schema": "capabilities-v1",
+  "capabilities": [
+    {
+      "name": "benchmark-harness",
+      "kind": "script",
+      "path": "bench/harness.cjs",
+      "description": "Run agent benchmark suites against a local model (smoke / polyglot-mini / tool-use).",
+      "triggers": { "keywords": ["bench", "benchmark", "eval", "suite"], "extensions": [] },
+      "risk": "exec",
+      "load": "on_match"
+    },
+    {
+      "name": "rag-indexer",
+      "kind": "script",
+      "path": "scripts/rag/rag-index.cjs",
+      "description": "Build the local RAG index from curated or project repos (BM25 + hashed vectors, offline).",
+      "triggers": { "keywords": ["rag", "index", "retrieval", "snippet"] },
+      "risk": "read",
+      "load": "on_match"
+    },
+    {
+      "name": "marrow-cognition",
+      "kind": "script",
+      "path": "packages/marrow-cognition/compiled-cognition/cognition/index.js",
+      "description": "Compiled MarrowScript cognition runtime: prompt cache, traces, tier routing, token budgets.",
+      "triggers": { "keywords": ["marrow", "cognition", "prompt"] },
+      "risk": "read",
+      "load": "on_match"
+    },
+    {
+      "name": "bundled-skills",
+      "kind": "skill",
+      "path": "packs/skills",
+      "description": "Development-methodology skills (TDD, debugging, brainstorming, retrieval) loaded on keyword match.",
+      "triggers": { "keywords": ["skill", "tdd", "debug", "brainstorm"] },
+      "risk": "read",
+      "load": "on_match"
+    }
+  ]
+}

@@ -15,6 +15,8 @@ import { join } from 'path'
 import { detectBootstrap } from './bootstrap.js'
 import { getBoneScriptGuide, shouldUseBoneScript } from '../tools/bone.js'
 import { loadLexicon, matchLexicon, formatLexiconBlock } from './lexicon.js'
+import { loadCapabilities, matchCapabilities, formatCapabilitiesBlock } from './capabilities.js'
+import { execFileSync } from 'child_process'
 
 const KNOWLEDGE_MAX_CHARS = 6000
 const SKILL_LIST_MAX_CHARS = 2000
@@ -126,6 +128,33 @@ function discoverSkills(cwd: string): SkillEntry[] {
   return skills
 }
 
+/** Root markers consulted for capability matching and LSP discovery. */
+const ROOT_MARKERS = [
+  'package.json', 'tsconfig.json', 'pyproject.toml', 'go.mod', 'Cargo.toml',
+  'Gemfile', 'pom.xml', 'requirements.txt',
+]
+
+/**
+ * Bounded working-tree summary for Turn-1 bundling: branch, changed files
+ * and diffstat, so a continuation task starts knowing what moved instead of
+ * discovering it with exploratory calls. Empty outside a git repo, on any
+ * failure, or when the tree is clean.
+ */
+function gitSummary(cwd: string): string {
+  if (!existsSync(join(cwd, '.git'))) return ''
+  const opts = { cwd, timeout: 2000, encoding: 'utf-8' as const, maxBuffer: 256 * 1024 }
+  try {
+    const status = execFileSync('git', ['status', '--short', '-b'], opts).trim()
+    const stat = execFileSync('git', ['diff', '--stat'], opts).trim()
+    const staged = execFileSync('git', ['diff', '--cached', '--stat'], opts).trim()
+    const body = [status, stat, staged].filter(Boolean).join('\n')
+    if (!body) return ''
+    return `# Working tree (at task start)\n\`\`\`\n${body.slice(0, 3000)}\n\`\`\``
+  } catch {
+    return ''
+  }
+}
+
 /**
  * Build the bounded small-model context section for one turn. Returns ''
  * when nothing was found (the common case) so prompts stay byte-identical
@@ -136,6 +165,9 @@ export function buildSmallModelContext(cwd: string, request: string): string {
 
   const boot = detectBootstrap(cwd)
   if (boot.summary) sections.push(boot.summary)
+
+  const tree = gitSummary(cwd)
+  if (tree) sections.push(tree)
 
   if (shouldUseBoneScript(request)) sections.push(`# BoneScript\n${getBoneScriptGuide()}`)
 
@@ -149,6 +181,17 @@ export function buildSmallModelContext(cwd: string, request: string): string {
       if (block) sections.push(block)
     }
   } catch { /* malformed lexicon never blocks a turn */ }
+
+  // Capability index: what skills/scripts/LSPs/MCPs this project offers,
+  // matched deterministically against the request and repo markers.
+  try {
+    const caps = loadCapabilities(cwd)
+    if (caps.length > 0) {
+      const markers = ROOT_MARKERS.filter((m) => existsSync(join(cwd, m)))
+      const block = formatCapabilitiesBlock(matchCapabilities(caps, { request, markers }))
+      if (block) sections.push(block)
+    }
+  } catch { /* malformed capabilities file never blocks a turn */ }
 
   const notes = knowledgeNotes(cwd, request).filter((n) => n.score > 0)
   if (notes.length > 0) {
@@ -186,6 +229,8 @@ export function hasSmallModelContext(cwd: string): boolean {
     existsSync(join(cwd, '.forgelite', 'knowledge')) ||
     existsSync(join(cwd, '.forgelite', 'skills')) ||
     existsSync(join(cwd, '.agents', 'skills')) ||
-    existsSync(join(cwd, '.claude', 'skills'))
+    existsSync(join(cwd, '.claude', 'skills')) ||
+    existsSync(join(cwd, 'lexicon.json')) ||
+    existsSync(join(cwd, 'capabilities.json'))
   )
 }
