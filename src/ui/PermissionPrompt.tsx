@@ -1,8 +1,15 @@
 import { Box, Text } from 'ink'
 import type { PermissionRequest } from './types.js'
 import { describeTool } from './toolLabel.js'
-import { subjectFor, widestPatterns, describePatterns } from '../permissions/policy.js'
+import { subjectFor, widestPatterns, describePatterns, blastRadius } from '../permissions/policy.js'
 import { C } from './theme.js'
+
+/** Human label for a blast-radius tier, shown above the approval options. */
+export function radiusLabel(radius: 0 | 1 | 2): string {
+  if (radius === 2) return 'Impact: destructive, external (network) or unbounded — review before allowing.'
+  if (radius === 1) return 'Impact: local changes inside this project.'
+  return 'Impact: read-only.'
+}
 
 function summarizeInput(input: unknown): string {
   if (!input || typeof input !== 'object') return ''
@@ -76,9 +83,10 @@ export function PermissionPrompt({ req, cursor }: { req: PermissionRequest; curs
     { label: 'No', key: 'no' },
   ]
   const summary = summarizeInput(req.input)
+  const radius = blastRadius(req.toolName, req.input)
   return (
-    <Box flexDirection="column" marginBottom={1} borderStyle="round" borderColor={C.blue} paddingX={1}>
-      <Text color={C.blue} bold>Tool use</Text>
+    <Box flexDirection="column" marginBottom={1} borderStyle="round" borderColor={radius === 2 ? C.yellow : C.blue} paddingX={1}>
+      <Text color={radius === 2 ? C.yellow : C.blue} bold>Tool use</Text>
       <Box marginTop={1}>
         <Text>
           <Text bold>{label}</Text> — allow?
@@ -89,6 +97,9 @@ export function PermissionPrompt({ req, cursor }: { req: PermissionRequest; curs
           <Text wrap="truncate" dimColor>{summary}</Text>
         </Box>
       )}
+      <Box marginLeft={2}>
+        <Text color={radius === 2 ? C.yellow : undefined} dimColor={radius !== 2}>{radiusLabel(radius)}</Text>
+      </Box>
       <Box flexDirection="column" marginTop={1}>
         {options.map((opt, i) => (
           <Text key={opt.key} color={i === cursor ? C.blue : undefined}>

@@ -588,7 +588,55 @@ export function deniedBySettings(toolName: string, input: unknown): boolean {
 const ALWAYS_ALLOW = new Set(['read_file', 'grep', 'glob', 'task'])
 
 /** Tools that write to the workspace — what `acceptEdits` stops asking about. */
-export const EDIT_TOOLS = new Set(['write_file', 'edit_file'])
+export const EDIT_TOOLS = new Set(['write_file', 'edit_file', 'patch'])
+
+/**
+ * Blast radius of one call:
+ *  0 = reversible, local, read-only (reads, read-only commands, lints) —
+ *      safe to auto-run;
+ *  1 = reversible local write/state change inside the workspace (edits,
+ *      contract bookkeeping) — auto-runnable in acceptEdits;
+ *  2 = destructive, external (network), or unbounded (compilers spawning
+ *      work, subagents, package installs, deletes, pushes) — always previewed
+ *      and confirmed; never auto-approved by a mode short of bypass.
+ */
+export type BlastRadius = 0 | 1 | 2
+
+/** Commands that destroy or rewrite state irreversibly. */
+const DESTRUCTIVE_COMMAND_RE =
+  /\b(rm|rmdir|unlink|shred|dd|mkfs\w*|truncate|chmod|chown)\b|git\s+(reset\s+--hard|clean\s+-\w*f|push\s+--force|filter-branch)|\bdrop\s+(table|database)\b/i
+
+/** Commands that reach the network or install code. */
+const NETWORK_COMMAND_RE =
+  /\b(curl|wget|ssh|scp|sftp|rsync|nc|netcat|telnet)\b|\b(npm|pnpm|yarn|pip|pip3|uv|cargo|go|gem|brew)\s+(install|add|update|upgrade|publish|push)\b|git\s+(push|pull|fetch|clone)|docker\s+(push|pull|run)|kubectl\s+(apply|create|delete)|gh\s+\w+/i
+
+/** Pure read-only tools that never need a prompt (plus the ALWAYS_ALLOW set). */
+const READ_ONLY_TOOLS = new Set(['hybrid_search', 'contract_status', 'bone_check'])
+
+/** Tools that only touch ForgeLite's own project state, not source files. */
+const STATE_TOOLS = new Set([
+  'contract_create', 'contract_assert_pass', 'contract_assert_fail', 'contract_assert_skip',
+])
+
+/**
+ * Classify one call's blast radius. Total and deterministic: anything
+ * unrecognised lands at tier 1 (asks like a normal write), never 0.
+ */
+export function blastRadius(toolName: string, input: unknown): BlastRadius {
+  // A subagent runs arbitrary tools (each re-gated) and a compiler emits a
+  // whole project: tier 2 regardless of their permissive defaults.
+  if (toolName === 'task' || toolName === 'bone_compile') return 2
+  if (ALWAYS_ALLOW.has(toolName) || READ_ONLY_TOOLS.has(toolName)) return 0
+  if (toolName === 'run_bash') {
+    const command = subjectFor(toolName, input)
+    if (!command) return 2
+    if (DESTRUCTIVE_COMMAND_RE.test(command)) return 2
+    if (NETWORK_COMMAND_RE.test(command)) return 2
+    return isReadOnlyCommand(command) ? 0 : 1
+  }
+  if (EDIT_TOOLS.has(toolName) || STATE_TOOLS.has(toolName)) return 1
+  return 1
+}
 
 /**
  * Programs that only report. The list is deliberately short and boring: it is
@@ -677,9 +725,13 @@ export async function check(
   if (deniedBySettings(toolName, input)) return 'deny'
   if (mode === 'bypass') return 'allow'
   if (ALWAYS_ALLOW.has(toolName)) return 'allow'
-  // Edits are already confined to the workspace by the file tools, so
-  // auto-accepting them is bounded in a way auto-accepting a command is not.
-  if (mode === 'acceptEdits' && EDIT_TOOLS.has(toolName)) return 'allow'
+  // Blast-radius tiers: a mode may auto-approve reversible local reads and
+  // in-workspace writes, never tier 2 (destructive/network/unbounded) short
+  // of an explicit bypass or a stored rule the user actually approved.
+  const radius = blastRadius(toolName, input)
+  if (mode === 'acceptEdits' && radius <= 1 && (EDIT_TOOLS.has(toolName) || STATE_TOOLS.has(toolName))) {
+    return 'allow'
+  }
 
   const rules = loadRules()
   if (toolName === 'run_bash' ? commandAllowed(subject, rules) : rules.some((r) => ruleAllows(r, toolName, subject))) {

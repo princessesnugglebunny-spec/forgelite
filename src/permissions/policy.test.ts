@@ -14,6 +14,7 @@ import {
   isReadOnlyCommand,
   nextMode,
   check,
+  blastRadius,
   PERMISSION_MODES,
   MODE_LABEL,
   MODE_HINT,
@@ -348,6 +349,46 @@ describe('check() honours the mode', () => {
   it('always allows the read-only tools', async () => {
     expect(await check('read_file', { path: 'a.ts' }, { ask: never })).toBe('allow')
     expect(await check('grep', { pattern: 'x' }, { ask: never, mode: 'plan' })).toBe('allow')
+  })
+
+  it('acceptEdits auto-approves tier-1 edits + state tools but never tier 2', async () => {
+    expect(await check('patch', { path: 'a.ts', old_str: 'x', new_str: 'y' }, { ask: never, mode: 'acceptEdits' })).toBe('allow')
+    expect(await check('contract_assert_pass', { assertion_id: 'a01', evidence: 'ok' }, { ask: never, mode: 'acceptEdits' })).toBe('allow')
+    let asked = false
+    const boneDecision = await check('bone_compile', { path: 'a.bone' }, {
+      ask: async () => { asked = true; return 'no' },
+      mode: 'acceptEdits',
+    })
+    expect(asked).toBe(true)
+    expect(boneDecision).toBe('deny')
+  })
+})
+
+describe('blast radius tiers', () => {
+  it('classifies reads as tier 0', () => {
+    expect(blastRadius('read_file', { path: 'a.ts' })).toBe(0)
+    expect(blastRadius('grep', { pattern: 'x' })).toBe(0)
+    expect(blastRadius('hybrid_search', { query: 'x' })).toBe(0)
+    expect(blastRadius('run_bash', { command: 'git status' })).toBe(0)
+  })
+
+  it('classifies local writes as tier 1', () => {
+    expect(blastRadius('edit_file', { path: 'a.ts' })).toBe(1)
+    expect(blastRadius('write_file', { path: 'a.ts' })).toBe(1)
+    expect(blastRadius('patch', { path: 'a.ts' })).toBe(1)
+    expect(blastRadius('contract_create', { assertions: ['x'] })).toBe(1)
+    expect(blastRadius('run_bash', { command: 'npm test' })).toBe(1)
+  })
+
+  it('classifies destructive, network and unbounded calls as tier 2', () => {
+    expect(blastRadius('run_bash', { command: 'rm -rf build' })).toBe(2)
+    expect(blastRadius('run_bash', { command: 'git reset --hard HEAD~1' })).toBe(2)
+    expect(blastRadius('run_bash', { command: 'curl -sSL https://example.com' })).toBe(2)
+    expect(blastRadius('run_bash', { command: 'npm install left-pad' })).toBe(2)
+    expect(blastRadius('run_bash', { command: 'git push origin main' })).toBe(2)
+    expect(blastRadius('task', { prompt: 'x' })).toBe(2)
+    expect(blastRadius('bone_compile', { path: 'a.bone' })).toBe(2)
+    expect(blastRadius('run_bash', {})).toBe(2)
   })
 })
 
