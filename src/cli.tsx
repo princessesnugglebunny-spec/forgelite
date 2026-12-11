@@ -141,6 +141,52 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
     process.exit(2)
   }
   process.exit(await runFix(parsed.options))
+} else if (cmd === 'lexicon' || cmd === 'capability') {
+  // Grow/Learn promotion: human-run commands that propose lexicon entries
+  // from the evidence log or index one verified capability. Never agent-run.
+  const rest = args.slice(args.indexOf(cmd) + 1)
+  const { suggestLexiconEntries, formatSuggestions, addCapability } = await import('./commands/promotion.js')
+  if (cmd === 'lexicon') {
+    const [verb] = rest
+    if (verb !== 'suggest') {
+      console.error('usage: ForgeLite lexicon suggest   (proposes entries from .forgelite/evidence.jsonl; never writes)')
+      process.exit(1)
+    }
+    console.log(formatSuggestions(suggestLexiconEntries(process.cwd())))
+    process.exit(0)
+  }
+  const [verb, name] = rest
+  if (verb !== 'add' || !name) {
+    console.error('usage: ForgeLite capability add <name> [--kind skill|script|lsp|mcp] [--path P] [--keywords a,b] [--description D]')
+    process.exit(1)
+  }
+  const flag = (name: string): string | undefined => {
+    const i = rest.indexOf(name)
+    return i !== -1 ? rest[i + 1] : undefined
+  }
+  const kindRaw = flag('--kind') ?? 'skill'
+  const kind = ['skill', 'script', 'lsp', 'mcp'].includes(kindRaw)
+    ? (kindRaw as 'skill' | 'script' | 'lsp' | 'mcp')
+    : undefined
+  if (!kind) {
+    console.error(`ForgeLite: unknown --kind "${kindRaw}" (skill|script|lsp|mcp)`)
+    process.exit(1)
+  }
+  const keywords = (flag('--keywords') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  try {
+    const count = addCapability(process.cwd(), {
+      name,
+      kind,
+      ...(flag('--path') ? { path: flag('--path') } : {}),
+      ...(flag('--description') ? { description: flag('--description') } : {}),
+      ...(keywords.length ? { triggers: { keywords } } : {}),
+    })
+    console.log(`Added capability "${name}" (${count} total in capabilities.json).`)
+    process.exit(0)
+  } catch (err) {
+    console.error(`ForgeLite: ${err instanceof Error ? err.message : String(err)}`)
+    process.exit(1)
+  }
 } else if (cmd === 'web' || args.includes('--web')) {
   const { runWeb } = await import('./web/run.js')
   process.exit(await runWeb(args))
