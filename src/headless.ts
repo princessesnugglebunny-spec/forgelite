@@ -19,6 +19,7 @@ import { loadConfig } from './config.js'
 import { modelContext } from './llm/client.js'
 import { defaultPermissionMode, settingsProblems, loadSettings } from './settings.js'
 import { PERMISSION_MODES, type PermissionMode } from './permissions/policy.js'
+import { preflightIntent } from './smallmodel/intent.js'
 import { listSessions, loadSession, persistSession, newSessionId } from './session/store.js'
 import { snapshotForTurn } from './session/checkpoint.js'
 import { untrustedNotice } from './trust.js'
@@ -198,6 +199,22 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   // Headless never asks: stdin is usually the prompt, not a person.
   const notice = untrustedNotice(opts.cwd)
   if (notice) process.stderr.write(notice + '\n')
+
+  // Zero-LLM intent pre-flight (smallmodel): compile the prompt into a Task
+  // IR, print the acceptance contract for risky tasks, and gate on ambiguity
+  // only when the operator opted in with FORGELITE_STRICT_INTENT=1 (a piped
+  // CI prompt like "fix it" should not start hard-failing by default).
+  const preflight = preflightIntent(opts.prompt, opts.cwd)
+  if (preflight.contract) process.stderr.write(`ForgeLite intent contract:\n${preflight.contract}\n`)
+  if (preflight.questions.length > 0) {
+    const strict = process.env.FORGELITE_STRICT_INTENT === '1'
+    process.stderr.write(
+      `ForgeLite: ${strict ? 'clarify before running' : 'proceeding, but this is underspecified'}:\n` +
+        preflight.questions.map((q) => `  - ${q}`).join('\n') +
+        (strict ? '\n' : '  (set FORGELITE_STRICT_INTENT=1 to refuse instead)\n'),
+    )
+    if (strict) return 2
+  }
 
   const history: ForgeLiteMessage[] = opts.resume
     ? loadSession(opts.resume)

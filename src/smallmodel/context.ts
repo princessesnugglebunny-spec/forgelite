@@ -14,6 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
 import { join } from 'path'
 import { detectBootstrap } from './bootstrap.js'
 import { getBoneScriptGuide, shouldUseBoneScript } from '../tools/bone.js'
+import { loadLexicon, matchLexicon, formatLexiconBlock } from './lexicon.js'
 
 const KNOWLEDGE_MAX_CHARS = 6000
 const SKILL_LIST_MAX_CHARS = 2000
@@ -137,6 +138,17 @@ export function buildSmallModelContext(cwd: string, request: string): string {
   if (boot.summary) sections.push(boot.summary)
 
   if (shouldUseBoneScript(request)) sections.push(`# BoneScript\n${getBoneScriptGuide()}`)
+
+  // Domain lexicon grounding: only the terms matched in this request are
+  // injected, with their does_not_mean boundaries. Absent/malformed lexicon
+  // leaves the prompt exactly as it was before the merge.
+  try {
+    const terms = loadLexicon(cwd)
+    if (terms.length > 0) {
+      const block = formatLexiconBlock(matchLexicon(terms, request).matched)
+      if (block) sections.push(block)
+    }
+  } catch { /* malformed lexicon never blocks a turn */ }
 
   const notes = knowledgeNotes(cwd, request).filter((n) => n.score > 0)
   if (notes.length > 0) {
