@@ -12,6 +12,7 @@ import { patch } from './patch.js'
 import { hybrid_search } from './hybrid_search.js'
 import { contract_create, contract_status, contract_assert_pass, contract_assert_fail, contract_assert_skip } from './contract_tools.js'
 import { bone_compile, bone_check } from './bone.js'
+import { lsp } from './lsp.js'
 import { mcpTools, readOnlyMcpToolNames } from '../mcp/registry.js'
 import type { PermissionMode } from '../permissions/policy.js'
 
@@ -35,6 +36,7 @@ export const TOOLS: Tool[] = [
   contract_assert_skip as unknown as Tool,
   bone_compile as unknown as Tool,
   bone_check as unknown as Tool,
+  lsp as unknown as Tool,
 ]
 
 /**

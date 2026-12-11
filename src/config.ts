@@ -106,6 +106,8 @@ export interface Config {
     /** Definition-of-Done contract gate at end of turn. Default: on. */
     contractGate?: boolean
   }
+  /** LSP-first code intelligence. Off by default (needs a language server installed). */
+  lsp?: { enabled?: boolean }
   // legacy fields — migrated into `providers` on load
   ollamaHost?: string
   lmstudioHost?: string
@@ -178,6 +180,7 @@ function migrate(raw: Config): Config {
     maxTurns: raw.maxTurns,
     decider: raw.decider,
     smallmodel: raw.smallmodel,
+    lsp: raw.lsp,
   }
 }
 

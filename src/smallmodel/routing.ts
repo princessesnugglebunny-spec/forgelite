@@ -29,7 +29,7 @@ const CATEGORY_TOOLS: Record<TaskCategory, string[]> = {
   search: ['grep', 'glob', 'hybrid_search', 'read_file'],
   run: ['run_bash', 'read_file', 'grep', 'glob'],
   plan: ['read_file', 'grep', 'glob', 'hybrid_search', 'run_bash', 'exit_plan_mode'],
-  code_intel: ['grep', 'glob', 'read_file', 'hybrid_search'],
+  code_intel: ['grep', 'glob', 'read_file', 'hybrid_search', 'lsp'],
   general: [],
 }
 
