@@ -1,5 +1,7 @@
 import type { FileDiff } from '../diff.js'
-import type { PermissionMode } from '../permissions/policy.js'
+import type { PermissionMode, PermissionContext } from '../permissions/policy.js'
+import type { HookBus } from '../hooks/bus.js'
+import type { Tool } from '../tools/types.js'
 
 export interface TextBlock {
   type: 'text'
@@ -84,3 +86,57 @@ export type AgentEvent =
   | { type: 'done'; prompt_tokens: number; eval_tokens: number; context_tokens: number }
   | { type: 'aborted'; prompt_tokens: number; eval_tokens: number; context_tokens: number; duration_ms: number }
   | { type: 'error'; message: string }
+
+// the user's own rule and is right by definition; the judge is a second model's
+// opinion and is sometimes wrong. One push-back catches the "edited one of
+// three call sites and declared victory" case; a second mostly means the judge
+// will never be satisfied, and arguing with it costs the user the run.
+const MAX_JUDGE_NUDGES = 1
+// Prompt share we try to stay under, leaving room for the reply. Over it,
+// Ollama silently cuts the front of the prompt and the model returns nothing.
+const CTX_FILL_LIMIT = 0.85
+
+/**
+ * Everything one agent run needs. Lives here with the other agent types so
+ * loop.ts stays turn orchestration only.
+ */
+export interface RunAgentOpts {
+  model: string
+  cwd: string
+  history: ForgeLiteMessage[]
+  userText: string
+  /** Base64-encoded images attached to this turn's user message. */
+  images?: string[]
+  permissions: PermissionContext
+  /** Permission mode at the start of the run; approving a plan changes it. */
+  mode?: PermissionMode
+  hooks?: HookBus
+  signal?: AbortSignal
+  num_ctx?: number
+  /**
+   * Narrow the advertised tools further than the mode already does. Used by
+   * subagents, which get a task-shaped subset rather than everything.
+   */
+  toolFilter?: (name: string) => boolean
+  /**
+   * Replace the system prompt. The tools for the turn are passed in because the
+   * prompt lists them and the set can change mid-run (approving a plan).
+   */
+  buildSystem?: (tools: Tool[], mode: PermissionMode) => string
+  /** Tool-use turns before the run is cut off. Defaults to MAX_TURNS. */
+  maxTurns?: number
+  /**
+   * Whether the decision box may veto "I'm done" (config permitting). Subagents
+   * pass false: their caller already judges the report, and a judge per
+   * subagent multiplies the cost of the one feature meant to be cheap.
+   */
+  judge?: boolean
+  /**
+   * Messages the user typed while the run was working, drained after each
+   * round of tool calls. They ride on that round's last tool_result rather than
+   * as a message of their own: a user message may not interleave between an
+   * assistant tool call and its results, and every provider accepts extra text
+   * inside a result.
+   */
+  takeSteering?: () => string[]
+}

@@ -367,3 +367,33 @@ export function appendToLastUser(history: ForgeLiteMessage[], text: string): voi
   history[i] = { ...last, content: [...blocks, { type: 'text', text }] }
 }
 
+// Loop limits, shared with loop.ts (single source of truth).
+// Real tasks (read, edit, run tests, fix, re-run) routinely need more than a few
+// dozen tool calls; 25 cut ordinary multi-file work off mid-task. Override with
+// `maxTurns` in config.json, or --max-turns in headless mode.
+export const MAX_TURNS = 100
+export const REPEAT_TAIL = 120
+export const REPEAT_KILL = 4
+// Max times to ask the model to re-emit a leaked text tool call via the native
+// interface before giving up and ending the turn.
+export const MAX_LEAK_NUDGES = 2
+// Times to send the model back when its output cap ran out before it produced
+// an answer or a tool call — typically a reasoning model spending the whole
+// budget on thinking. Bounded so a model that always over-thinks still exits.
+export const MAX_TRUNCATION_NUDGES = 2
+// How many times one byte-identical call may fail before the harness stops
+// running it. 1st failure: the plain error. 2nd: the error plus an escalation
+// that names a different action. 3rd: refused without ever reaching the tool.
+export const MAX_IDENTICAL_FAILURES = 2
+// How many times a Stop hook may send the model back to work before the turn
+// ends anyway. A gate the model cannot satisfy must not cost the whole run.
+export const MAX_STOP_NUDGES = 2
+// The same ceiling for the decision box, and deliberately lower. A Stop hook is
+// the user's own rule and is right by definition; the judge is a second model's
+// opinion and is sometimes wrong. One push-back catches the "edited one of
+// three call sites and declared victory" case; a second mostly means the judge
+// will never be satisfied, and arguing with it costs the user the run.
+export const MAX_JUDGE_NUDGES = 1
+// Prompt share we try to stay under, leaving room for the reply. Over it,
+// Ollama silently cuts the front of the prompt and the model returns nothing.
+export const CTX_FILL_LIMIT = 0.85

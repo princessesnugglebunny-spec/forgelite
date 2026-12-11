@@ -43,68 +43,29 @@ import {
 } from '../reports.js'
 import type { McpServerStatus } from '../../mcp/registry.js'
 import type { useAgentRunner } from './useAgentRunner.js'
+import {
+  EFFORTS, WHEEL_ROWS, PAGE_ROWS, PASTE_CHIP_LINES, PASTE_CHIP_CHARS,
+  pasteStore, imageStore, IMAGE_EXT_RE, clearPasteStore, tryImagePaste,
+  storeImageChip, expandPastes, stripControls, sanitizePaste,
+} from './keyboardInput.js'
+import { handlePickerKey } from './usePickerKeys.js'
+import { makeKeyboardActions } from './useKeyboardActions.js'
+import type { KeyboardOptions, Key } from './keyboardTypes.js'
+export type { KeyboardOptions } from './keyboardTypes.js'
 
-const EFFORTS: Effort[] = ['low', 'medium', 'high']
 
-// Rows moved per wheel notch — three matches what terminals scroll natively.
-const WHEEL_ROWS = 3
-// A page is the visible transcript minus two rows of overlap, so you keep your
-// place across a jump.
-const PAGE_ROWS = () => Math.max(1, (process.stdout.rows ?? 24) - 8)
+// Submitted-input history for up/down recall (Claude Code-style). Module-level
+// so it survives re-renders. `historyIndex` walks backwards from the end;
+// -1 means "not browsing" (showing the live draft, stashed in `historyDraft`).
+const inputHistory: string[] = []
+let historyIndex = -1
+let historyDraft = ''
 
-// A paste collapses to a chip when it spans more than this many lines, or (for a
-// single huge line) exceeds the char fallback. Words are a poor proxy — pasted
-// code is often <20 words but hundreds of lines — so gate on lines/bytes.
-const PASTE_CHIP_LINES = 4
-const PASTE_CHIP_CHARS = 200
-
-// Maps a chip placeholder (e.g. "[Pasted #1 · 34 lines]") to the real text it
-// stands in for. Module-level so it survives re-renders; expanded at submit and
-// wiped by clearPasteStore() on submit/clear/esc.
-const pasteStore = new Map<string, string>()
-let pasteCounter = 0
-
-// Maps an image chip placeholder (e.g. "[Image #1 · shot.png]") to the base64
-// bytes of a pasted image file path. Collected at submit and sent as the user
-// message's `images[]` for vision models. Wiped alongside pasteStore.
-const imageStore = new Map<string, string>()
-let imageCounter = 0
-
-// File-path paste → image: a pasted absolute path ending in one of these is read
-// off disk, base64-encoded, and turned into an image chip.
-const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp)$/i
-
-function clearPasteStore() {
-  pasteStore.clear()
-  pasteCounter = 0
-  imageStore.clear()
-  imageCounter = 0
-}
-
-/**
- * If `cleaned` is a single existing image file path, read it, base64-encode it,
- * stash it in imageStore under a fresh chip, and return that chip. Otherwise
- * return null so the caller falls back to normal paste handling.
- *
- * Handles surrounding quotes, macOS drag-drop backslash-escaped spaces, and ~.
- */
-function tryImagePaste(cleaned: string): string | null {
-  let p = cleaned.trim()
-  if ((p.startsWith('"') && p.endsWith('"')) || (p.startsWith("'") && p.endsWith("'"))) {
-    p = p.slice(1, -1)
-  }
-  p = p.replace(/\\ /g, ' ')
-  if (p.includes('\n') || !IMAGE_EXT_RE.test(p)) return null
-  if (p.startsWith('~/')) p = join(homedir(), p.slice(2))
-  if (!existsSync(p)) return null
-  try {
-    const b64 = readFileSync(p).toString('base64')
-    const chip = `[Image #${++imageCounter} · ${basename(p)}]`
-    imageStore.set(chip, b64)
-    return chip
-  } catch {
-    return null
-  }
+/** Record a submitted line for recall, skipping empty/duplicate-of-last. */
+function pushHistory(line: string) {
+  if (!line) return
+  if (inputHistory[inputHistory.length - 1] === line) return
+  inputHistory.push(line)
 }
 
 /**
@@ -122,115 +83,6 @@ export function vimIndicator(): VimMode | null {
 }
 
 // Submitted-input history for up/down recall (Claude Code-style). Module-level
-// so it survives re-renders. `historyIndex` walks backwards from the end;
-// -1 means "not browsing" (showing the live draft, stashed in `historyDraft`).
-const inputHistory: string[] = []
-let historyIndex = -1
-let historyDraft = ''
-
-/** Record a submitted line for recall, skipping empty/duplicate-of-last. */
-function pushHistory(line: string) {
-  if (!line) return
-  if (inputHistory[inputHistory.length - 1] === line) return
-  inputHistory.push(line)
-}
-
-/** Replace every chip placeholder in `text` with its stored content. */
-function expandPastes(text: string): string {
-  let out = text
-  for (const [chip, full] of pasteStore) out = out.split(chip).join(full)
-  return out
-}
-
-/** Strip bracketed-paste markers and control bytes, preserving newlines. */
-function stripControls(chunk: string): string {
-  return chunk
-    // bracketed-paste start/end markers
-    .replace(/\x1b\[20[01]~/g, '')
-    // tabs -> space
-    .replace(/\t/g, ' ')
-    // C0/C1 control chars except \n (line count + chip storage need newlines)
-    .replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '')
-}
-
-/**
- * Turn a typed/pasted chunk into the text to insert into the input.
- *
- * Single chars (normal typing) pass straight through. A multi-char chunk is a
- * paste: a big one (> PASTE_CHIP_LINES lines or > PASTE_CHIP_CHARS chars) is
- * stashed in pasteStore — newlines intact, so the model gets the real block —
- * and replaced by a compact chip; a small one collapses newlines to spaces and
- * goes inline. expandPastes() restores chips at submit time.
- */
-function sanitizePaste(chunk: string): string {
-  // Gate the paste machinery on length>1 — typing is the hot path.
-  if (chunk.length <= 1) return chunk
-  const cleaned = stripControls(chunk).replace(/\r/g, '')
-  // A pasted image file path becomes an image chip (sent as images[] at submit).
-  const imageChip = tryImagePaste(cleaned)
-  if (imageChip) return imageChip
-  const lines = cleaned.split('\n').length
-  if (lines > PASTE_CHIP_LINES || cleaned.length > PASTE_CHIP_CHARS) {
-    const chip = `[Pasted #${++pasteCounter} · ${lines} line${lines === 1 ? '' : 's'}]`
-    pasteStore.set(chip, cleaned)
-    return chip
-  }
-  return cleaned.replace(/\n/g, ' ')
-}
-
-interface KeyboardOptions {
-  exit: () => void
-  state: string
-  setState: (s: any) => void
-
-  // model selection
-  models: string[]
-  cursor: number
-  setCursor: (fn: (i: number) => number) => void
-  cfg: { model?: string; provider?: Provider; effort?: Effort }
-  setCfg: (fn: (c: any) => any) => void
-  setActiveCtx: (n: number) => void
-  /** Sets the active context window for a model, fetching it if not yet known. */
-  ensureContext: (model: string) => void
-
-  // provider picker
-  providers: NamedProvider[]
-  pickerQuery: string
-  setPickerQuery: (s: string) => void
-
-  // agent runner (streaming, permission, chat actions, refs)
-  agent: ReturnType<typeof useAgentRunner>
-
-  // input bar
-  input: string
-  setInput: (fn: (s: string) => string) => void
-  /** Caret column into `input`. */
-  caret: number
-  setCaret: (fn: (i: number) => number) => void
-  paletteCursor: number
-  setPaletteCursor: (fn: (i: number) => number) => void
-  filePickerCursor: number
-  setFilePickerCursor: (fn: (i: number) => number) => void
-
-  // sessions
-  sessionId: string
-  setSessionId: (id: string) => void
-  /** Called when an existing session is resumed; it already has a title. */
-  onResumeSession: (id: string) => void
-  sessions: SessionMeta[]
-  setSessions: (s: SessionMeta[]) => void
-  setNotice: (s: string | null) => void
-  /** Bumped on /clear and /new to remount the transcript after a hard clear. */
-  setLogEpoch: (fn: (n: number) => number) => void
-
-  // provider switching
-  switchProvider: (p: Provider) => void
-
-  /** Connected MCP servers, for `/mcp`. */
-  mcpServers: McpServerStatus[]
-  /** The active model's context window, for `/context`. Null when unreported. */
-  activeCtx: number | null
-}
 
 export function useKeyboard(opts: KeyboardOptions) {
   const {
@@ -251,159 +103,14 @@ export function useKeyboard(opts: KeyboardOptions) {
     setMode, cycleMode, modeRef, totals,
   } = agent
 
-  /** Drop a Markdown block into the transcript — how the report commands answer. */
-  function report(content: string) {
-    setMessages((prev) => [...prev, { role: 'assistant', content }])
-  }
-
   const { write } = useStdout()
-
-  /**
-   * Hard-clear the terminal: erase the screen AND the scrollback buffer, then
-   * home the cursor (\x1b[2J = screen, \x1b[3J = scrollback, \x1b[H = home).
-   * The transcript itself is state (cleared alongside this), so this is only
-   * about the terminal's own buffer: anything printed before ForgeLite started, and
-   * whatever Ink last painted, so the fresh session opens on a clean screen.
-   */
-  function hardClear() {
-    write('\x1b[2J\x1b[3J\x1b[H')
-  }
-
-  /** Wipe all chat/streaming state back to an empty session. */
-  function clearSession() {
-    setMessages(() => [])
-    setAgentHistory([])
-    setUsedTokens(0)
-    setStreamingContent('')
-    setActiveToolUses([])
-    setActiveToolResults([])
-    setError(null)
-    setNotice(null)
-    clearPasteStore()
-    resetScroll()
-    // Remount the transcript so its measured height restarts from the empty log
-    // instead of the heights Ink last laid out.
-    setLogEpoch((n) => n + 1)
-  }
-
-  /**
-   * Put part of the transcript on the system clipboard and report what happened.
-   * Reads the message log rather than the screen, so the copy is the real text —
-   * no wrapping, no gutter, no truncated tool output.
-   */
-  function copyToClipboard(target: CopyTarget) {
-    const text = collectCopyText(messages, target)
-    if (!text) {
-      setNotice(`nothing to copy — no ${describeTarget(target)} yet`)
-      return
-    }
-    setNotice(
-      writeClipboardText(text)
-        ? `copied ${describeTarget(target)} · ${describeSize(text)}`
-        : 'no clipboard tool found — install pbcopy/wl-copy/xclip, or ctrl+s to select with the mouse',
-    )
-  }
+  const {
+    report, hardClear, clearSession, copyToClipboard, customCommandFor,
+    noticeMode, showPermissions, rewind,
+  } = makeKeyboardActions(opts, write)
 
   const effort: Effort = cfg.effort ?? 'medium'
 
-  /**
-   * Resolve a submitted line to a custom command plus its argument string.
-   * Returns null for anything that isn't one, so the caller can fall through to
-   * treating the line as an ordinary message.
-   */
-  function customCommandFor(line: string) {
-    if (!line.startsWith('/')) return null
-    const name = line.split(/\s/)[0]
-    const command = findCustomCommand(name)
-    return command ? { command, args: line.slice(name.length) } : null
-  }
-
-  /** Announce a mode the user just moved to. */
-  function noticeMode(mode: PermissionMode) {
-    setNotice(`${MODE_LABEL[mode]} — ${MODE_HINT[mode]}`)
-  }
-
-  /**
-   * Print the saved approval rules into the transcript, grouped by where they
-   * live. Answers the question the permission prompt raises and never closes:
-   * what have I already agreed to, and does it follow me to my next project?
-   */
-  function showPermissions() {
-    const sections = (['project', 'user'] as const).map((scope) => {
-      const rules = loadScopedRules(scope)
-      const where = scope === 'project' ? '`.forgelite/permissions.json` (this project)' : '`~/.forgelite/permissions.json` (every project)'
-      if (!rules.length) return `**${scope}** — ${where}\n\nnothing saved yet.`
-      const lines = rules.map((r) => `- \`${r.tool}\` → \`${r.pattern}\``).join('\n')
-      return `**${scope}** — ${where}\n\n${lines}`
-    })
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: 'assistant',
-        content:
-          `⚖ **approval rules**\n\n${sections.join('\n\n')}\n\n` +
-          'Delete a rule by editing the file. "Yes, don\'t ask again" writes to the project file.',
-      },
-    ])
-  }
-
-  /**
-   * Undo the agent's file changes, and the conversation along with them.
-   *
-   * Both halves matter. Restoring only the files leaves the model certain it
-   * made edits that are no longer there, and it will build its next turn on
-   * that; restoring only the transcript leaves the edits in place. So the
-   * history is truncated to the same turn the files are rolled back to, and the
-   * session on disk is rewritten to match.
-   */
-  function rewind(arg: string) {
-    const points = listCheckpoints(sessionId)
-    if (!points.length) {
-      setNotice('nothing to rewind — no files have been changed this session')
-      return
-    }
-    if (!arg) {
-      const lines = points.map((p) => {
-        const shown = p.files.slice(0, 3).join(', ')
-        const more = p.files.length > 3 ? ` +${p.files.length - 3} more` : ''
-        return `- \`${p.turn}\` · ${new Date(p.ts).toLocaleTimeString()} · ${shown}${more}`
-      })
-      report(
-        `⟲ **rewind**\n\n${lines.join('\n')}\n\n` +
-        '`/rewind <n>` puts those files back as they were before that point and drops the ' +
-        'conversation back to it. `/rewind last` takes the most recent.',
-      )
-      return
-    }
-    if (busyRef.current) {
-      setNotice('finish or stop the current turn before rewinding')
-      return
-    }
-    const turn = arg === 'last' ? points[points.length - 1].turn : Number(arg)
-    if (!Number.isFinite(turn) || !points.some((p) => p.turn === turn)) {
-      setNotice(`no checkpoint "${arg}" — /rewind on its own lists them`)
-      return
-    }
-
-    const result = restoreTo(sessionId, turn)
-    const history = agentHistory.slice(0, turn)
-    setAgentHistory(history)
-    setMessages(() => toDisplayMessages(history))
-    setUsedTokens(estimateHistoryTokens(history))
-    setStreamingContent('')
-    setActiveToolUses([])
-    setActiveToolResults([])
-    setError(null)
-    setLogEpoch((n) => n + 1)
-    if (history.length) persistSession(sessionId, history)
-
-    const parts = [
-      result.restored.length ? `${result.restored.length} file(s) restored` : '',
-      result.removed.length ? `${result.removed.length} removed` : '',
-      result.failed.length ? `${result.failed.length} failed` : '',
-    ].filter(Boolean)
-    setNotice(`rewound to turn ${turn} — ${parts.join(', ') || 'no files to change'}`)
-  }
 
   useInput((char, key) => {
     // --- mouse ---
@@ -501,124 +208,8 @@ export function useKeyboard(opts: KeyboardOptions) {
       return
     }
 
-    // --- provider picker (opencode-style) ---
-    if (state === 'providers') {
-      if (key.upArrow) { setCursor((i) => Math.max(0, i - 1)); return }
-      if (key.downArrow) { setCursor((i) => Math.min(providers.length - 1, i + 1)); return }
-      if (key.escape) {
-        setPickerQuery('')
-        setCursor(() => 0)
-        setState(cfg.model ? 'models' : 'select-model')
-        return
-      }
-      if (key.return && providers[cursor]) {
-        const chosen = providers[cursor].name
-        setNotice(`switched to ${chosen}`)
-        // switchProvider reloads models and routes to the model picker (or back
-        // here on error).
-        switchProvider(chosen)
-        return
-      }
-      if (key.backspace || key.delete) { setPickerQuery(pickerQuery.slice(0, -1)); setCursor(() => 0); return }
-      if (char && !key.ctrl && !key.meta && char.length === 1 && char >= ' ') {
-        setPickerQuery(pickerQuery + char)
-        setCursor(() => 0)
-      }
-      return
-    }
-
-    // --- model selection screen (initial pick or /models) ---
-    if (state === 'select-model' || state === 'models') {
-      if (key.upArrow) { setCursor((i) => Math.max(0, i - 1)); return }
-      if (key.downArrow) { setCursor((i) => Math.min(models.length - 1, i + 1)); return }
-      // The list already carries the typed text as its own row (see App), so
-      // the highlighted entry is always the choice.
-      if (key.return && models[cursor]) {
-        const chosen = models[cursor]
-        setModel(chosen)
-        setCfg((c) => ({ ...c, model: chosen }))
-        // Contexts are filled in lazily, so the picker can be fast enough to
-        // beat them; ensureContext resolves this one on the spot if so.
-        ensureContext(chosen)
-        setPickerQuery('')
-        setCursor(() => 0)
-        setState('ready')
-        return
-      }
-      // tab opens the provider picker
-      if (key.tab) {
-        setPickerQuery('')
-        setCursor(() => 0)
-        setState('providers')
-        return
-      }
-      // effort adjustment with arrows
-      if (key.rightArrow) {
-        const next = EFFORTS[Math.min(EFFORTS.indexOf(effort) + 1, EFFORTS.length - 1)]
-        setEffort(next)
-        setCfg((c) => ({ ...c, effort: next }))
-        return
-      }
-      if (key.leftArrow) {
-        const next = EFFORTS[Math.max(EFFORTS.indexOf(effort) - 1, 0)]
-        setEffort(next)
-        setCfg((c) => ({ ...c, effort: next }))
-        return
-      }
-      // esc closes /models (but not the forced initial pick)
-      if (key.escape) {
-        if (state === 'models') { setPickerQuery(''); setCursor(() => 0); setState('ready') }
-        return
-      }
-      // type to filter. Pastes are let through too — a model id is often
-      // copied from the provider's docs, now that it can be used as typed.
-      if (key.backspace || key.delete) { setPickerQuery(pickerQuery.slice(0, -1)); setCursor(() => 0); return }
-      const text = char?.replace(/\x1b\[20[01]~/g, '').trim()
-      if (text && !key.ctrl && !key.meta && !/[\x00-\x1f\x7f]/.test(text)) {
-        setPickerQuery(pickerQuery + text)
-        setCursor(() => 0)
-      }
-      return
-    }
-
-    // --- resume picker screen (/resume) ---
-    if (state === 'sessions') {
-      if (key.upArrow) { setCursor((i) => Math.max(0, i - 1)); return }
-      if (key.downArrow) { setCursor((i) => Math.min(sessions.length - 1, i + 1)); return }
-      if (key.escape) { setState('ready'); return }
-      // delete the highlighted session (d / x / delete / backspace)
-      if ((char === 'd' || char === 'x' || key.delete || key.backspace) && sessions[cursor]) {
-        const meta = sessions[cursor]
-        deleteSession(meta.id)
-        // The checkpoints are only meaningful against that session's history —
-        // orphaned, they are a directory of file copies nothing can restore.
-        clearCheckpoints(meta.id)
-        const next = listSessions()
-        setSessions(next)
-        setCursor((i) => Math.max(0, Math.min(i, next.length - 1)))
-        setNotice(`deleted · ${meta.title}`)
-        return
-      }
-      if (key.return && sessions[cursor]) {
-        const meta = sessions[cursor]
-        const history = loadSession(meta.id)
-        setAgentHistory(history)
-        setUsedTokens(estimateHistoryTokens(history))
-        setMessages(toDisplayMessages(history))
-        setStreamingContent('')
-        setActiveToolUses([])
-        setActiveToolResults([])
-        setError(null)
-        setSessionId(meta.id)
-        // A resumed transcript opens at its tail, like the session never left.
-        resetScroll()
-        setTerminalTitle(meta.title)
-        onResumeSession(meta.id)
-        setNotice(`resumed · ${meta.title}`)
-        setState('ready')
-      }
-      return
-    }
+    // --- picker screens (providers / models / resume) ---
+    if (handlePickerKey(opts, effort, char, key)) return
 
     // --- permission prompt overlay ---
     if (state === 'ready' && pendingPermissionRef.current) {
@@ -648,8 +239,7 @@ export function useKeyboard(opts: KeyboardOptions) {
       if (key.ctrl && char === 'v') {
         const b64 = readClipboardImage()
         if (!b64) { setNotice('no image in clipboard'); return }
-        const chip = `[Image #${++imageCounter} · clipboard]`
-        imageStore.set(chip, b64)
+        const chip = storeImageChip('clipboard', b64)
         historyIndex = -1
         setInput((s) => s.slice(0, caret) + chip + s.slice(caret))
         setCaret((i) => i + chip.length)

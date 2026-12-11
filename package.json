@@ -35,7 +35,8 @@
     "bench:tools": "node bench/harness.cjs --suite tool-use",
     "bench:list": "node bench/harness.cjs --list",
     "bench:diff": "node bench/diff.cjs",
-    "rag:index": "node scripts/rag/rag-index.cjs"
+    "rag:index": "node scripts/rag/rag-index.cjs",
+    "check:size": "node scripts/check-file-size.mjs ."
   },
   "repository": {
     "type": "git",
