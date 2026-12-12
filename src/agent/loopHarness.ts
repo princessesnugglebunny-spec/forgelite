@@ -1,7 +1,4 @@
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join } from 'path'
+import { expect, beforeEach, vi } from 'vitest'
 import type { AgentEvent, ForgeLiteMessage, ToolResultBlock, ToolUse } from './types.js'
 
 // Shared mutable state for the mocked modules. Declared via vi.hoisted so the
@@ -33,8 +30,7 @@ const hoistedState = vi.hoisted(() => ({
   gateCalls: [] as Array<{ userText: string; finalText: string }>,
   // config.maxTurns for the run, typed loosely so a test can feed it the junk
   // a hand-edited config.json might hold. Unset = not in config.
-  cfgMaxTurns: undefined as unknown,
-}))
+  cfgMaxTurns: undefined as unknown }))
 
 /** Shared mutable state for the mocked modules (exported for test files). */
 export const h = hoistedState
@@ -61,8 +57,7 @@ vi.mock('../llm/client.js', () => ({
       if (opts?.signal?.aborted) return
       yield c
     }
-  },
-}))
+  } }))
 
 const KNOWN = ['echo', 'run_bash', 'read_file', 'edit_file', 'write_file', 'exit_plan_mode']
 // What the real registry advertises while planning — mirrored here so the
@@ -76,21 +71,18 @@ function makeTool(name: string) {
     handler: async (input: unknown) => {
       const fn = h.toolHandlers[name]
       return fn ? fn(input) : { content: `${name} ok` }
-    },
-  }
+    } }
 }
 vi.mock('../tools/registry.js', () => ({
   TOOLS: [makeTool('echo'), makeTool('run_bash')],
   getTool: (name: string) => (KNOWN.includes(name) ? makeTool(name) : undefined),
   toOllamaTools: () => [],
   toolsForMode: (mode: string) =>
-    (mode === 'plan' ? PLAN_TOOLS : ['echo', 'run_bash']).map(makeTool),
-}))
+    (mode === 'plan' ? PLAN_TOOLS : ['echo', 'run_bash']).map(makeTool) }))
 
 vi.mock('../tools/validate.js', () => ({
   validateInput: () => h.validateResult,
-  exampleInput: () => '{}',
-}))
+  exampleInput: () => '{}' }))
 
 vi.mock('../prompt/system.js', () => ({ buildSystemPrompt: () => 'SYS' }))
 vi.mock('../prompt/context.js', () => ({ loadProjectContext: () => '' }))
@@ -102,24 +94,20 @@ vi.mock('../permissions/policy.js', async (importOriginal) => ({
     h.checkCalls++
     h.onCheck?.()
     return h.decision
-  },
-}))
+  } }))
 vi.mock('./decide.js', () => ({
   deciderEnabled: (cfg: { model?: string } | undefined) => !!cfg?.model,
   stopGate: async (input: { userText: string; finalText: string }) => {
     h.gateCalls.push({ userText: input.userText, finalText: input.finalText })
     return h.gateAnswers.shift() ?? null
-  },
-}))
+  } }))
 vi.mock('../config.js', () => ({
   loadConfig: () => ({
     effort: 'medium',
     ...(h.decider ? { decider: h.decider } : {}),
-    ...(h.cfgMaxTurns !== undefined ? { maxTurns: h.cfgMaxTurns } : {}),
-  }),
+    ...(h.cfgMaxTurns !== undefined ? { maxTurns: h.cfgMaxTurns } : {}) }),
   EFFORT_OPTIONS: { medium: { num_predict: -1, temperature: 0.5 } },
-  DEFAULT_NUM_CTX_CAP: 8192,
-}))
+  DEFAULT_NUM_CTX_CAP: 8192 }))
 
 // Imported after the mocks are registered. adapter.js is intentionally NOT
 // mocked — the real block assembly is part of what we're pinning.
@@ -173,8 +161,7 @@ export async function drive(overrides: Partial<Parameters<typeof runAgent>[0]> =
     history: [],
     userText: 'hi',
     permissions: {} as never,
-    ...overrides,
-  })
+    ...overrides })
   const events: AgentEvent[] = []
   let res = await gen.next()
   while (!res.done) {
@@ -247,9 +234,7 @@ export function asker(answer: 'yes' | 'no' | 'always') {
       ask: async (toolName: string) => {
         calls.push(toolName)
         return answer
-      },
-    } as never,
-  }
+      } } as never }
 }
 
 /** Did the run execute this tool's handler? */

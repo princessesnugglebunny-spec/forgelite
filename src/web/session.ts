@@ -18,12 +18,10 @@ import { checkpointPreToolHook, snapshotForTurn, listCheckpoints, restoreTo, cle
 import { compactHistory, estimateHistoryTokens } from '../agent/compact.js'
 import {
   persistSession, setSessionTitle, summarizeConversation, newSessionId,
-  listSessions, loadSession, deleteSession, toDisplayMessages, type SessionMeta,
-} from '../session/store.js'
+  listSessions, loadSession, deleteSession } from '../session/store.js'
 import {
   loadConfig, setModel, setEffort, setProvider, setModelContexts, providerEntries, resolveProvider,
-  type Effort,
-} from '../config.js'
+  type Effort } from '../config.js'
 import { listModels, modelContext, isAvailable, NOT_AVAILABLE } from '../llm/client.js'
 import { MODE_HINT, MODE_LABEL, PERMISSION_MODES, subjectFor, widestPatterns, type PermissionMode } from '../permissions/policy.js'
 import { defaultPermissionMode } from '../settings.js'
@@ -34,25 +32,19 @@ import { expandCommand, findCustomCommand, customCommands, invalidateCustomComma
 import { COMMANDS } from '../ui/constants.js'
 import { INIT_PROMPT, reviewPrompt, contextReport, costReport, mcpReport, agentsReport, settingsReport } from '../ui/reports.js'
 import { mcpStatus } from '../mcp/registry.js'
-import type { FileDiff } from '../diff.js'
-import type { TurnSummary } from '../ui/types.js'
 import type { ForgeLiteMessage } from '../agent/types.js'
 
 import {
   clip,
   FLUSH_MS,
-  MAX_RESULT_CHARS,
   historyToWeb,
-  userText,
   webTool,
   type Answer,
   type Hello,
   type PendingPermission,
   type WebEvent,
   type WebMessage,
-  type WebState,
-  type WebTool,
-} from './protocol.js'
+  type WebState } from './protocol.js'
 
 export * from './protocol.js'
 
@@ -130,8 +122,7 @@ export class WebAgent {
       totals: this.totals,
       queued: this.queue.map((q) => q.text),
       pending: p ? { id: p.id, toolName: p.toolName, input: p.input, label: p.label, rules: p.rules, ...(p.plan ? { plan: p.plan } : {}) } : null,
-      error: this.error,
-    }
+      error: this.error }
   }
 
   hello(): Hello {
@@ -145,8 +136,7 @@ export class WebAgent {
       messages: this.messages,
       sessions: listSessions(),
       commands: [...builtin.map((c) => ({ name: c.name, description: c.description })), ...custom],
-      modes: PERMISSION_MODES.map((mode) => ({ mode, label: MODE_LABEL[mode], hint: MODE_HINT[mode] })),
-    }
+      modes: PERMISSION_MODES.map((mode) => ({ mode, label: MODE_LABEL[mode], hint: MODE_HINT[mode] })) }
   }
 
   private pushState() { this.emit({ type: 'state', state: this.state() }) }
@@ -284,8 +274,7 @@ export class WebAgent {
         label: describeTool(toolName, inp).text,
         rules: toolName === 'exit_plan_mode' ? [] : widestPatterns(toolName, subjectFor(toolName, input)),
         ...(toolName === 'exit_plan_mode' && typeof inp.plan === 'string' ? { plan: inp.plan } : {}),
-        resolve,
-      }
+        resolve }
       this.status = toolName === 'exit_plan_mode' ? 'Waiting for you to approve the plan' : 'Waiting for your approval'
       this.pushState()
     })
@@ -390,8 +379,7 @@ export class WebAgent {
         hooks: this.hooks,
         signal: controller.signal,
         ...(this.ctx ? { num_ctx: this.ctx } : {}),
-        takeSteering,
-      })
+        takeSteering })
       for (;;) {
         const step = await gen.next()
         if (step.done) { this.history = step.value; break }
@@ -453,8 +441,7 @@ export class WebAgent {
               input: this.totals.input + ev.prompt_tokens,
               output: this.totals.output + ev.eval_tokens,
               turns: this.totals.turns + 1,
-              ms: this.totals.ms + (Date.now() - started),
-            }
+              ms: this.totals.ms + (Date.now() - started) }
             break
           case 'aborted':
             tokens = { prompt: ev.prompt_tokens, eval: ev.eval_tokens }
@@ -522,8 +509,7 @@ export class WebAgent {
       const res = await compactHistory(model, this.history, {
         ...(instructions ? { instructions } : {}),
         ...(this.ctx ? { num_ctx: this.ctx } : {}),
-        signal: controller.signal,
-      })
+        signal: controller.signal })
       this.history = res.history
       this.usedTokens = estimateHistoryTokens(res.history)
       persistSession(this.sessionId, this.history)

@@ -2,7 +2,7 @@
  * Read an image off the OS clipboard, returned as base64 (no data: prefix).
  *
  * The terminal never hands binary clipboard data to stdin — Cmd+V only pastes
- * clipboard *text*. To attach a copied screenshot we shell out to a per-platform
+ * clipboard *text*. To attach a copied screenshot we shell  to a per-platform
  * clipboard reader. Returns null when there is no image on the clipboard (or no
  * reader is available), so the caller can show a notice instead of erroring.
  */
@@ -59,7 +59,7 @@ function readMac(out: string): string | null {
   return null
 }
 
-function readLinux(out: string): string | null {
+function readLinux(_out: string): string | null {
   // Wayland first, then X11. Both write the PNG to stdout; redirect to file.
   for (const [cmd, args] of [
     ['wl-paste', ['--type', 'image/png']],

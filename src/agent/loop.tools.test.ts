@@ -1,12 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join } from 'path'
 import {
   h, drive, types, firstResults, assertBlockOrdering,
-  textThenDone, toolThenDone, sayThenToolThenDone, call, asker, ranTool,
-} from './loopHarness.js'
-import type { AgentEvent, ForgeLiteMessage, ToolResultBlock, ToolUse } from './types.js'
+  textThenDone, toolThenDone, call } from './loopHarness.js'
+import type { ForgeLiteMessage, ToolUse } from './types.js'
 
 describe('runAgent guards', () => {
   it('aborts with a repetition error when the stream loops on the same tail', async () => {

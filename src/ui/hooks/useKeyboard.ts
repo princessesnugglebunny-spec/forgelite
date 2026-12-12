@@ -4,13 +4,10 @@
  * Centralises key routing so App.tsx stays declarative.
  * Depends on refs/setters passed in from App state.
  */
-import { existsSync, readFileSync } from 'fs'
-import { basename, join } from 'path'
-import { homedir } from 'os'
 import { useInput, useStdout } from 'ink'
 import { readClipboardImage, writeClipboardText } from '../clipboard.js'
-import { collectCopyText, describeSize, describeTarget, parseCopyTarget, type CopyTarget } from '../copy.js'
-import { setModel, setEffort, resolveProvider, type NamedProvider, type Provider, type Effort } from '../../config.js'
+import { describeSize, parseCopyTarget } from '../copy.js'
+import { resolveProvider, type Provider, type Effort } from '../../config.js'
 import { addByName, removeByName } from '../../llm/manage.js'
 import { filteredCommands } from '../CommandPalette.js'
 import { invalidateFileCache, parseMention, searchFiles } from '../FilePicker.js'
@@ -19,38 +16,24 @@ import { isToolExpanded, toggleToolExpanded, toggleAllToolExpanded } from '../to
 import { toolBlockAtRow } from '../toolHit.js'
 import { parseMouseEvents, toggleMouse } from '../mouse.js'
 import { beginSelection, clearSelection, endSelection, extendSelection, isSelecting } from '../selection.js'
-import { scrollBy, scrollToBottom, resetScroll, holdScroll } from '../scroll.js'
-import { setTerminalTitle, resetTerminalTitle } from '../terminalTitle.js'
+import { scrollBy, scrollToBottom, holdScroll } from '../scroll.js'
+import { resetTerminalTitle } from '../terminalTitle.js'
 import {
-  persistSession,
   listSessions,
-  loadSession,
-  deleteSession,
-  toDisplayMessages,
-  newSessionId,
-  type SessionMeta,
-} from '../../session/store.js'
-import { estimateHistoryTokens } from '../../agent/compact.js'
-import { loadScopedRules, MODE_HINT, MODE_LABEL, type PermissionMode } from '../../permissions/policy.js'
-import { expandCommand, findCustomCommand, invalidateCustomCommands } from '../../commands/custom.js'
+  newSessionId } from '../../session/store.js'
+import { type PermissionMode } from '../../permissions/policy.js'
+import { expandCommand, invalidateCustomCommands } from '../../commands/custom.js'
 import { appendMemory, userContextPath, findContextFile, CONTEXT_FILENAME } from '../../prompt/context.js'
-import { clearCheckpoints, listCheckpoints, restoreTo } from '../../session/checkpoint.js'
 import { invalidateSettings, loadSettings } from '../../settings.js'
 import { applyVimKey, type VimMode, type VimPending } from '../vim.js'
 import {
   INIT_PROMPT, agentsReport, contextReport, costReport, exportTranscript, mcpReport,
-  reviewPrompt, settingsReport,
-} from '../reports.js'
-import type { McpServerStatus } from '../../mcp/registry.js'
-import type { useAgentRunner } from './useAgentRunner.js'
+  reviewPrompt, settingsReport } from '../reports.js'
 import {
-  EFFORTS, WHEEL_ROWS, PAGE_ROWS, PASTE_CHIP_LINES, PASTE_CHIP_CHARS,
-  pasteStore, imageStore, IMAGE_EXT_RE, clearPasteStore, tryImagePaste,
-  storeImageChip, expandPastes, stripControls, sanitizePaste,
-} from './keyboardInput.js'
+  WHEEL_ROWS, PAGE_ROWS, pasteStore, imageStore, clearPasteStore, storeImageChip, expandPastes, sanitizePaste } from './keyboardInput.js'
 import { handlePickerKey } from './usePickerKeys.js'
 import { makeKeyboardActions } from './useKeyboardActions.js'
-import type { KeyboardOptions, Key } from './keyboardTypes.js'
+import type { KeyboardOptions } from './keyboardTypes.js'
 export type { KeyboardOptions } from './keyboardTypes.js'
 
 
@@ -87,27 +70,20 @@ export function vimIndicator(): VimMode | null {
 export function useKeyboard(opts: KeyboardOptions) {
   const {
     exit, state, setState,
-    models, cursor, setCursor, cfg, setCfg, setActiveCtx, ensureContext,
-    providers, pickerQuery, setPickerQuery,
+    models, setCursor, cfg, providers, setPickerQuery,
     agent,
     input, setInput, caret, setCaret, paletteCursor, setPaletteCursor, filePickerCursor, setFilePickerCursor,
-    sessionId, setSessionId, onResumeSession, sessions, setSessions, setNotice, setLogEpoch,
-    switchProvider, mcpServers, activeCtx,
-  } = opts
+    setSessionId, setSessions, setNotice, switchProvider, mcpServers, activeCtx } = opts
 
   const {
     pendingPermissionRef, permissionCursor, setPermissionCursor, resolvePermission, cancelPermission,
     busyRef, abortRef,
-    sendMessage, takeQueue, compact, messages, agentHistory, setMessages, setAgentHistory, setStreamingContent,
-    setActiveToolUses, setActiveToolResults, setError, setUsedTokens,
-    setMode, cycleMode, modeRef, totals,
-  } = agent
+    sendMessage, takeQueue, compact, messages, agentHistory, setMode, cycleMode, modeRef, totals } = agent
 
   const { write } = useStdout()
   const {
     report, hardClear, clearSession, copyToClipboard, customCommandFor,
-    noticeMode, showPermissions, rewind,
-  } = makeKeyboardActions(opts, write)
+    noticeMode, showPermissions, rewind } = makeKeyboardActions(opts, write)
 
   const effort: Effort = cfg.effort ?? 'medium'
 

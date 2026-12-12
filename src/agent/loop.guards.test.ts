@@ -1,12 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import {
   h, drive, types, firstResults, assertBlockOrdering,
-  textThenDone, toolThenDone, sayThenToolThenDone, call, asker, ranTool,
-} from './loopHarness.js'
-import type { AgentEvent, ForgeLiteMessage, ToolResultBlock, ToolUse } from './types.js'
+  textThenDone, toolThenDone, sayThenToolThenDone, call, asker, ranTool } from './loopHarness.js'
+import type { ToolResultBlock } from './types.js'
 
 describe('plan mode', () => {
   it('refuses a tool it never advertised, and points at exit_plan_mode', async () => {

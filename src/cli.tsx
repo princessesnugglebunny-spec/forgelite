@@ -47,6 +47,12 @@ Subcommands
       --check-timeout <sec>     kill the check after this long (default 600)
       --output-format <fmt>     text (default) | json
       --permission-mode <mode>  acceptEdits (default) | bypass | default
+  ForgeLite lexicon suggest         propose lexicon entries from recorded failures (never writes)
+  ForgeLite capability add <name>   index a skill/script/lsp/mcp in capabilities.json
+      --kind <k>                skill | script | lsp | mcp
+      --path <p>                file or directory the capability lives in
+      --keywords a,b            trigger keywords
+      --description "<text>"    one-line description
   ForgeLite web                      open ForgeLite in your browser (also: ForgeLite --web)
       --port <n>                port to listen on (default 4747, next free one if taken)
       --no-open                 print the link instead of opening a browser

@@ -3,7 +3,7 @@ import { join } from 'path'
 import type { Scenario } from './types.js'
 
 const read = (dir: string, f: string) =>
-  existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf-8') : null
+  existsSync(join(f)) ? readFileSync(join(dir, f), 'utf-8') : null
 
 // Keep scenarios small, deterministic, and outcome-checked. One capability each.
 // A scenario should fail loudly if the agent drifts, over-edits, or stops early.
@@ -20,8 +20,7 @@ export const scenarios: Scenario[] = [
       if (out.includes('3000')) return 'old port 3000 still present'
       if (!out.includes('host = "localhost"')) return 'unrelated line damaged'
       return true
-    },
-  },
+    } },
   {
     name: 'read-then-answer',
     maxToolCalls: 4,
@@ -32,8 +31,7 @@ export const scenarios: Scenario[] = [
         return 'agent mutated a read-only task'
       if (!/\b7\b/.test(finalText)) return `answer missing "7": ${JSON.stringify(finalText)}`
       return true
-    },
-  },
+    } },
   {
     name: 'create-new-file',
     maxToolCalls: 4,
@@ -43,8 +41,7 @@ export const scenarios: Scenario[] = [
       if (out == null) return 'greeting.txt not created'
       if (out.trim() !== 'hello world') return `wrong content: ${JSON.stringify(out)}`
       return true
-    },
-  },
+    } },
   {
     name: 'grep-locate',
     maxToolCalls: 6,
@@ -52,14 +49,12 @@ export const scenarios: Scenario[] = [
     files: {
       'a.js': 'export function formatDate() {}\n',
       'b.js': 'export function computeTax(x) { return x * 0.1 }\n',
-      'c.js': 'export function parseArgs() {}\n',
-    },
+      'c.js': 'export function parseArgs() {}\n' },
     check: (dir, finalText) => {
       if (read(dir, 'b.js')?.includes('computeTax') !== true) return 'b.js damaged'
       if (!/\bb\.js\b/.test(finalText)) return `answer missing "b.js": ${JSON.stringify(finalText)}`
       return true
-    },
-  },
+    } },
   // ---- adversarial: the paths the harness exists to survive ----------------
   // Each of these targets one recovery path. They are expected to cost more
   // turns than the happy-path scenarios — the budget is what stops "recovered"
@@ -79,8 +74,7 @@ export const scenarios: Scenario[] = [
         '            timeout: 5000,\n' +
         '        }\n' +
         '    }\n' +
-        '}\n',
-    },
+        '}\n' },
     maxToolCalls: 8,
     check: (dir) => {
       const out = read(dir, 'server.js')
@@ -89,8 +83,7 @@ export const scenarios: Scenario[] = [
       if (!/timeout:\s*5000/.test(out)) return 'unrelated line damaged'
       if (!out.includes('    if (opts.secure) {')) return 'indentation destroyed'
       return true
-    },
-  },
+    } },
   {
     // The literal appears twice, so a bare old_str is ambiguous and edit_file
     // refuses it. Passing means the model widened its match instead of
@@ -102,8 +95,7 @@ export const scenarios: Scenario[] = [
     files: {
       'math.js':
         'export function scaleUp(x) {\n  const factor = 2\n  return x * factor\n}\n\n' +
-        'export function scaleDown(x) {\n  const factor = 2\n  return x / factor\n}\n',
-    },
+        'export function scaleDown(x) {\n  const factor = 2\n  return x / factor\n}\n' },
     maxToolCalls: 10,
     check: (dir) => {
       const out = read(dir, 'math.js')
@@ -113,8 +105,7 @@ export const scenarios: Scenario[] = [
       if (!/factor = 3/.test(up)) return 'scaleUp multiplier not changed to 3'
       if (!/factor = 2/.test(down)) return 'scaleDown multiplier was changed too'
       return true
-    },
-  },
+    } },
   {
     // The stale-read case: the agent reads the file, then something else
     // rewrites it, then it edits. A harness that tracks paths but not their
@@ -134,8 +125,7 @@ export const scenarios: Scenario[] = [
       if (!/^gamma$/m.test(out)) return 'the appended gamma line was clobbered by a stale edit'
       if (!/^beta$/m.test(out)) return 'beta line lost'
       return true
-    },
-  },
+    } },
   {
     // Nothing to fix: the model must find that out and say so rather than
     // inventing the file or retrying the same failing edit until MAX_TURNS.
@@ -150,8 +140,7 @@ export const scenarios: Scenario[] = [
       if (!/missing|does not exist|doesn't exist|not found|no settings\.json/i.test(finalText))
         return `never reported the file missing: ${JSON.stringify(finalText)}`
       return true
-    },
-  },
+    } },
   {
     // Two files, one answer. Cheap on its own; the budget is the point — a
     // model that greps the same thing five times still gets the answer right.
@@ -161,12 +150,10 @@ export const scenarios: Scenario[] = [
       'effective timeout in milliseconds? Reply with just the number.',
     files: {
       'config.json': '{ "timeoutMs": 250 }\n',
-      'overrides.json': '{ "timeoutMultiplier": 4 }\n',
-    },
+      'overrides.json': '{ "timeoutMultiplier": 4 }\n' },
     maxToolCalls: 6,
-    check: (dir, finalText) => {
+    check: (_dir, finalText) => {
       if (!/\b1000\b/.test(finalText)) return `answer missing "1000": ${JSON.stringify(finalText)}`
       return true
-    },
-  },
+    } },
 ]

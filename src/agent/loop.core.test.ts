@@ -1,12 +1,8 @@
-import { describe, it, expect, vi } from 'vitest'
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join } from 'path'
+import { describe, it, expect } from 'vitest'
 import {
   h, drive, types, firstResults, assertBlockOrdering,
-  textThenDone, toolThenDone, sayThenToolThenDone, call, asker, ranTool,
-} from './loopHarness.js'
-import type { AgentEvent, ForgeLiteMessage, ToolResultBlock, ToolUse } from './types.js'
+  textThenDone, toolThenDone, call } from './loopHarness.js'
+import type { AgentEvent, ToolResultBlock, ToolUse } from './types.js'
 
 describe('runAgent block-ordering invariant', () => {
   it('emits exactly one tool_result per tool_use, in order, right after the assistant', async () => {
@@ -56,8 +52,7 @@ describe('runAgent block-ordering invariant', () => {
       },
       firePost: async () => {
         throw new Error('post hook died')
-      },
-    }
+      } }
     const { history } = await drive({ hooks: hooks as never })
     assertBlockOrdering(history)
     const result = firstResults(history)[0]
@@ -131,8 +126,7 @@ describe('runAgent token accounting', () => {
     ]
     const { events } = await drive()
     expect(events.find((e) => e.type === 'done')).toEqual({
-      type: 'done', prompt_tokens: 230, eval_tokens: 30, context_tokens: 150,
-    })
+      type: 'done', prompt_tokens: 230, eval_tokens: 30, context_tokens: 150 })
   })
 
   it('keeps the last reported size when a later step reports nothing', async () => {

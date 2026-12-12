@@ -187,7 +187,7 @@ function parseString(text: string, pos: number): ParsedValue | null {
 }
 
 /** Find the matching closer for a bracket opened at `pos`. */
-function findMatchingCloser(text: string, pos: number, open: string, close: string): number {
+function findMatchingCloser(text: string, pos: number, _open: string, close: string): number {
   let depth = 1
   let i = pos + 1
   while (i < text.length && depth > 0) {

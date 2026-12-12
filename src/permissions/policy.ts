@@ -35,18 +35,16 @@
  * stops asking about anything.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from 'fs'
-import { join, resolve, relative, isAbsolute } from 'path'
+import { join } from 'path'
 import { homedir } from 'os'
 import { settingsAllowRules, settingsDenyRules } from '../settings.js'
 import { isProjectTrusted, trustProject } from '../trust.js'
 import {
   commandAllowed,
   generalizeCommand,
-  globToRegExp,
   isReadOnlyCommand,
   partsToRemember,
-  ruleAllows,
-} from './commandSafety.js'
+  ruleAllows } from './commandSafety.js'
 
 // Re-exported so `permissions/policy.js` remains the single import site for
 // callers (agent loop, tests) after the command-safety split.
@@ -57,8 +55,7 @@ export {
   generalizeCommand,
   isReadOnlyCommand,
   globToRegExp,
-  ruleAllows,
-} from './commandSafety.js'
+  ruleAllows } from './commandSafety.js'
 
 
 export type Decision = 'allow' | 'deny'
@@ -101,16 +98,14 @@ export const MODE_LABEL: Record<PermissionMode, string> = {
   default: 'normal',
   plan: 'plan mode',
   acceptEdits: 'auto-accept edits',
-  bypass: 'bypass permissions',
-}
+  bypass: 'bypass permissions' }
 
 /** One-line explanation shown when the mode changes. */
 export const MODE_HINT: Record<PermissionMode, string> = {
   default: 'asks before writing files or running commands',
   plan: 'read-only — researches and proposes a plan for you to approve',
   acceptEdits: 'writes files without asking · commands still prompt',
-  bypass: 'runs everything without asking — be sure about this tree',
-}
+  bypass: 'runs everything without asking — be sure about this tree' }
 
 export function nextMode(mode: PermissionMode): PermissionMode {
   const i = PERMISSION_MODES.indexOf(mode)

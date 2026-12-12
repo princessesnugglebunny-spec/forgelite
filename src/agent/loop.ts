@@ -1,51 +1,41 @@
 import { chat } from '../llm/client.js'
-import { confinePath } from '../tools/paths.js'
-import { getTool, toOllamaTools, toolsForMode } from '../tools/registry.js'
-import { validateInput, exampleInput } from '../tools/validate.js'
+import { toOllamaTools, toolsForMode } from '../tools/registry.js'
 import { buildSystemPrompt } from '../prompt/system.js'
 import { loadProjectContext } from '../prompt/context.js'
-import { check, deniedBySettings, type PermissionContext, type PermissionMode } from '../permissions/policy.js'
+import { type PermissionMode } from '../permissions/policy.js'
 import { loadConfig, EFFORT_OPTIONS, DEFAULT_NUM_CTX_CAP } from '../config.js'
-import { HookBus } from '../hooks/bus.js'
 import {
   toOllamaMessages,
   blocksFromOllama,
   looksLikeLeakedToolCall,
-  parseTextToolCalls,
-} from './adapter.js'
+  parseTextToolCalls } from './adapter.js'
 import { deciderEnabled, stopGate } from './decide.js'
 import { estimateHistoryTokens, estimateTokens } from './compact.js'
 import { runToolUses } from './toolExec.js'
 import { MAX_TURNS, REPEAT_TAIL, REPEAT_KILL, MAX_LEAK_NUDGES, MAX_TRUNCATION_NUDGES, MAX_STOP_NUDGES, MAX_JUDGE_NUDGES, CTX_FILL_LIMIT } from './guards.js'
 import {
-  shedOldToolResults, readGuard, planGuard, repairToolUses, callKey,
-  escalation, refusal, splitWriteHint, looksTruncatedWrite, markSeen,
-  requestExcerpt, appendToLastUser,
-} from './guards.js'
+  shedOldToolResults, repairToolUses, splitWriteHint, requestExcerpt, appendToLastUser } from './guards.js'
 export { shedOldToolResults } from './guards.js'
 import { detectProfile } from '../smallmodel/profiles.js'
 import { classifyTask, routingEnabled, toolsForCategory } from '../smallmodel/routing.js'
-import { capToolResult, capOverride } from '../smallmodel/budget.js'
+import { capOverride } from '../smallmodel/budget.js'
 import { thinkingChatOptions } from '../smallmodel/thinking.js'
 import { ToolTrustTracker } from '../smallmodel/trust.js'
-import { DedupCache, PURE_TOOLS } from '../smallmodel/dedup.js'
+import { DedupCache } from '../smallmodel/dedup.js'
 import { QualityMonitor } from '../smallmodel/quality.js'
 import { EarlyStopDetector } from '../smallmodel/earlyStop.js'
 import { adaptTemperature } from '../smallmodel/adaptiveTemp.js'
 import { buildSmallModelContext, hasSmallModelContext } from '../smallmodel/context.js'
 import { relevantEvidenceContext, recordEvidence, summarizeTrace, type TraceStep } from '../smallmodel/evidence.js'
 import { ContractStore, blockers, formatContractStatus } from '../smallmodel/contract.js'
-import type { Tool } from '../tools/types.js'
 import type { RunAgentOpts } from './types.js'
 export type { RunAgentOpts } from './types.js'
 import type {
   ForgeLiteMessage,
   AgentEvent,
-  ToolRepair,
   ToolUse,
   ToolResultBlock,
-  ContentBlock,
-} from './types.js'
+  ContentBlock } from './types.js'
 
 /**
  * Canonical agent loop. Keyed on Ollama's analogue of stop_reason=="tool_use":
@@ -158,8 +148,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
     {
       role: 'user',
       content: promptContext ? `${opts.userText}\n\n<hook-context>\n${promptContext}\n</hook-context>` : opts.userText,
-      ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}),
-    },
+      ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}) },
   ]
 
   // Summed across steps: what the turn cost.
@@ -212,8 +201,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
     // model cannot present is a dead end, whatever the category said.
     if (profile.useTwoStageRouting && smallCfg.routing !== false && routingEnabled()) {
       const narrowed = toolsForCategory(classifyTask(opts.userText), activeTools, {
-        smallWindow: cappedCtx !== undefined && cappedCtx <= 8192,
-      })
+        smallWindow: cappedCtx !== undefined && cappedCtx <= 8192 })
       activeTools = narrowed
       if (mode === 'plan' && !activeTools.some((t) => t.name === 'exit_plan_mode')) {
         const exitTool = toolsForMode('plan').find((t) => t.name === 'exit_plan_mode')
@@ -260,8 +248,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
           ? thinkingChatOptions({ ...profile, thinkingBudget: smallCfg.thinkingBudget })
           : thinkingChatOptions(profile)
       const turnTemperature = adaptTemperature(effort.temperature, failedTurnStreak, {
-        isRepair: failedTurnStreak > 0,
-      })
+        isRepair: failedTurnStreak > 0 })
       for await (const chunk of chat(model, toOllamaMessages(history, system), ollamaTools, { signal: composedSignal, num_ctx: cappedCtx, num_predict: effort.num_predict, temperature: turnTemperature, ...thinkingOpts })) {
         if (signal?.aborted) break
         if (chunk.content) {
@@ -318,8 +305,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
         prompt_tokens: promptTokens,
         eval_tokens: evalTokens,
         context_tokens: contextTokens,
-        duration_ms: Date.now() - startTime,
-      }
+        duration_ms: Date.now() - startTime }
       return history
     }
 
@@ -355,8 +341,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
         text,
         toolCalls: tool_uses.map((u) => ({ name: u.name, input: u.input })),
         knownTools: toolNames,
-        aborted: signal?.aborted,
-      })
+        aborted: signal?.aborted })
       if (qualitySignal) pendingQualitySteer = qualitySignal.injection
     }
 
@@ -401,8 +386,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
         type: 'tool_result' as const,
         tool_use_id: use.id,
         content: splitWriteHint(use.name, 'truncated'),
-        is_error: true,
-      }))
+        is_error: true }))
       for (const u of tool_uses) yield { type: 'tool-use', block: u }
       for (const r of results) yield { type: 'tool-result', block: r }
       history.push({ role: 'user', content: results as ContentBlock[] })
@@ -435,8 +419,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
           content:
             'That tool call was written as plain text, so it did not run and nothing happened. ' +
             'Re-issue it using the function-calling interface only — do not print the call as ' +
-            'text, JSON, or any custom syntax. If you did not mean to call a tool, answer in prose.',
-        })
+            'text, JSON, or any custom syntax. If you did not mean to call a tool, answer in prose.' })
         yield { type: 'turn-end', stop_reason: 'tool_use' }
         continue
       }
@@ -466,8 +449,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
             role: 'user',
             content:
               'Your reply was cut off by the output limit. Continue it from where it stopped, without ' +
-              'repeating what you already wrote. Do not start work the user did not ask for.',
-          })
+              'repeating what you already wrote. Do not start work the user did not ask for.' })
         }
         yield { type: 'turn-end', stop_reason: 'tool_use' }
         continue
@@ -488,8 +470,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
               'ask about a smaller part of the file, or raise numCtxCap in ~/.forgelite/config.json if you have the memory.'
             : 'The model returned an empty response — likely unloaded/OOM mid-stream or the ' +
               'output cap was consumed by thinking before any answer. Retry, switch models, or ' +
-              'lower the context/effort.',
-        }
+              'lower the context/effort.' }
         yield { type: 'done', prompt_tokens: promptTokens, eval_tokens: evalTokens, context_tokens: contextTokens }
         return history
       }
@@ -510,8 +491,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
             role: 'user',
             content:
               `You're not done yet — this project's Stop hook refused the turn: ${stopReason}\n\n` +
-              `Address that and continue. If you genuinely cannot, say so plainly and stop.`,
-          })
+              `Address that and continue. If you genuinely cannot, say so plainly and stop.` })
           yield { type: 'turn-end', stop_reason: 'tool_use' }
           continue
         }
@@ -534,8 +514,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
             finalText: assistantText,
             history,
             cfg: cfg.decider,
-            ...(signal ? { signal } : {}),
-          })
+            ...(signal ? { signal } : {}) })
         } catch { /* a judge that throws has no opinion — see decide.ts */ }
         if (missing && !signal?.aborted) {
           judgeNudges++
@@ -548,8 +527,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
             role: 'user',
             content:
               `Before you stop: a check on this turn says the request is not finished — ${missing}\n\n` +
-              `If that's right, finish it. If it's wrong, say plainly why you are done and stop.`,
-          })
+              `If that's right, finish it. If it's wrong, say plainly why you are done and stop.` })
           yield { type: 'turn-end', stop_reason: 'tool_use' }
           continue
         }
@@ -578,15 +556,13 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
               contractNudges++
               yield {
                 type: 'judge-notice',
-                message: `contract "${active.title}" still has ${pending.length} unresolved assertion(s): ${pending.map((a) => a.id).join(', ')}`,
-              }
+                message: `contract "${active.title}" still has ${pending.length} unresolved assertion(s): ${pending.map((a) => a.id).join(', ')}` }
               history.push({
                 role: 'user',
                 content:
                   `You are not done yet — the active Definition-of-Done contract "${active.title}" still has unresolved assertions:\n` +
                   `${formatContractStatus(active)}\n\n` +
-                  'Verify each remaining assertion, record evidence with contract_assert_pass (or contract_assert_fail if it truly fails), then finish. If an assertion cannot be met, say so plainly instead of claiming done.',
-              })
+                  'Verify each remaining assertion, record evidence with contract_assert_pass (or contract_assert_fail if it truly fails), then finish. If an assertion cannot be met, say so plainly instead of claiming done.' })
               yield { type: 'turn-end', stop_reason: 'tool_use' }
               continue
             }
@@ -617,8 +593,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
       toolResultCap,
       ...(cappedCtx !== undefined ? { cappedCtx } : {}),
       model,
-      cwd,
-    })
+      cwd })
     const results = toolRun.results
     mode = toolRun.mode
     failedTurnStreak = toolRun.hadError ? failedTurnStreak + 1 : 0
@@ -644,8 +619,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
     recordRunEvidence()
     yield {
       type: 'error',
-      message: `Stopped after ${maxTurns} tool-use turns — the task may be incomplete. Send another message to continue where it left off.`,
-    }
+      message: `Stopped after ${maxTurns} tool-use turns — the task may be incomplete. Send another message to continue where it left off.` }
   }
   yield { type: 'done', prompt_tokens: promptTokens, eval_tokens: evalTokens, context_tokens: contextTokens }
   return history

@@ -6,3 +6,5 @@
 .forgelite/permissions.json
 .forgelite/output
 .vitest-*
+__pycache__/
+*.pyc

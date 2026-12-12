@@ -87,14 +87,6 @@ export type AgentEvent =
   | { type: 'aborted'; prompt_tokens: number; eval_tokens: number; context_tokens: number; duration_ms: number }
   | { type: 'error'; message: string }
 
-// the user's own rule and is right by definition; the judge is a second model's
-// opinion and is sometimes wrong. One push-back catches the "edited one of
-// three call sites and declared victory" case; a second mostly means the judge
-// will never be satisfied, and arguing with it costs the user the run.
-const MAX_JUDGE_NUDGES = 1
-// Prompt share we try to stay under, leaving room for the reply. Over it,
-// Ollama silently cuts the front of the prompt and the model returns nothing.
-const CTX_FILL_LIMIT = 0.85
 
 /**
  * Everything one agent run needs. Lives here with the other agent types so
