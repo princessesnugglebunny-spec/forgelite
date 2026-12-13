@@ -53,6 +53,12 @@ Subcommands
       --path <p>                file or directory the capability lives in
       --keywords a,b            trigger keywords
       --description "<text>"    one-line description
+  ForgeLite council                multi-role review of the diff (critic, red-team, qa-tester)
+      --staged                  review staged changes instead of the working tree
+      --roles a,b               roles to run (default: critic,red-team,qa-tester)
+      --model <name>            override the configured model
+  ForgeLite review                 one-pass review + proposed commit message
+      --commit                  commit the staged changes with the generated message
   ForgeLite ask "<question>"      answer from this codebase, with file:line citations
   ForgeLite watch                 re-run the check on every change; fix failures automatically
       --check "<cmd>"           the check (default: detected test command)
@@ -207,6 +213,24 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
   } catch (err) {
     console.error(`ForgeLite: ${err instanceof Error ? err.message : String(err)}`)
     process.exit(1)
+  }
+} else if (cmd === 'council' || cmd === 'review') {
+  // Multi-role diff review (council) / single-pass review with commit message.
+  const rest = args.slice(args.indexOf(cmd) + 1)
+  const flag = (name: string): string | undefined => {
+    const i = rest.indexOf(name)
+    return i !== -1 ? rest[i + 1] : undefined
+  }
+  const model = flag('--model')
+  const staged = rest.includes('--staged')
+  if (cmd === 'council') {
+    const { runCouncil } = await import('./council/run.js')
+    const rolesIdx = rest.indexOf('--roles')
+    const roles = rolesIdx !== -1 ? (rest[rolesIdx + 1] ?? '').split(',').map((s) => s.trim()).filter(Boolean) : undefined
+    process.exit(await runCouncil({ cwd: process.cwd(), ...(model ? { model } : {}), staged, ...(roles ? { roles } : {}) }))
+  } else {
+    const { runReview } = await import('./council/run.js')
+    process.exit(await runReview({ cwd: process.cwd(), ...(model ? { model } : {}), staged, commit: rest.includes('--commit') }))
   }
 } else if (cmd === 'ask') {
   // One-call codebase Q&A from local retrieval, with citations.

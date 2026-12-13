@@ -11,8 +11,9 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { chat } from '../llm/client.js'
-import { loadConfig } from '../config.js'
+import { loadConfig, resolveProvider } from '../config.js'
 import { hybridSearch } from '../tools/hybrid_search.js'
+import { configuredEmbedModel, embedTexts, rerankBySimilarity } from '../smallmodel/embeddings.js'
 
 export interface AskSource {
   /** 1-based citation number. */
@@ -118,7 +119,22 @@ export async function runAsk(opts: AskOptions): Promise<number> {
     return 2
   }
   const sources = gatherSources(opts.cwd, opts.question)
-  const prompt = buildAskPrompt(opts.question, sources)
+  // Optional semantic re-rank: when an embedding model is configured and the
+  // server answers, order sources by cosine to the question. On any failure
+  // the deterministic retrieval order is kept.
+  const embedModel = configuredEmbedModel()
+  let ranked = sources
+  if (embedModel && sources.length > 1) {
+    try {
+      const baseUrl = resolveProvider().entry.baseUrl
+      const vectors = await embedTexts(baseUrl, embedModel, [opts.question, ...sources.map((s) => s.excerpt)])
+      if (vectors) {
+        const [queryVec, ...docVecs] = vectors
+        ranked = rerankBySimilarity(queryVec, sources, docVecs).map((s, i) => ({ ...s, n: i + 1 }))
+      }
+    } catch { /* keep retrieval order */ }
+  }
+  const prompt = buildAskPrompt(opts.question, ranked)
   let answer = ''
   for await (const chunk of chat(model, [{ role: 'user', content: prompt }], undefined, { temperature: 0.2 })) {
     if (chunk.content) {
@@ -127,6 +143,6 @@ export async function runAsk(opts: AskOptions): Promise<number> {
     }
   }
   if (!answer.trim()) process.stdout.write('(no answer)')
-  process.stdout.write(sourcesFooter(sources) + '\n')
+  process.stdout.write(sourcesFooter(ranked) + '\n')
   return 0
 }
