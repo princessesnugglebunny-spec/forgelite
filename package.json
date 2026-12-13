@@ -1,6 +1,6 @@
 {
   "name": "forgelite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first coding agent for small models — llama.cpp-native, works offline. Plan, edit, run and verify from your terminal; private by default, free forever.",
   "type": "module",
   "bin": {
