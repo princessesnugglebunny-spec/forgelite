@@ -53,6 +53,7 @@ Subcommands
       --path <p>                file or directory the capability lives in
       --keywords a,b            trigger keywords
       --description "<text>"    one-line description
+  ForgeLite hook [install|uninstall|status]  git pre-commit gate (typecheck + size by default)
   ForgeLite serve [model]            start llama-server tuned for this machine, then the agent
       --port <n>                server port (default 8080)
       --ctx <n>                 context window (default: sized from RAM)
@@ -196,6 +197,33 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
     process.exit(0)
   } catch (err) {
     console.error(`ForgeLite: ${err instanceof Error ? err.message : String(err)}`)
+    process.exit(1)
+  }
+} else if (cmd === 'hook') {
+  // Git-native workflow: install/remove a marked pre-commit gate.
+  const { installGitHook, uninstallGitHook, hookStatus, DEFAULT_HOOK_CHECKS } = await import('./tools/gitHooks.js')
+  const rest = args.slice(args.indexOf(cmd) + 1)
+  const [verb, ...checks] = rest
+  if (verb === 'install') {
+    const result = installGitHook(process.cwd(), checks.length > 0 ? checks : DEFAULT_HOOK_CHECKS)
+    console[result.ok ? 'log' : 'error'](result.message)
+    process.exit(result.ok ? 0 : 1)
+  } else if (verb === 'uninstall' || verb === 'remove' || verb === 'rm') {
+    const result = uninstallGitHook(process.cwd())
+    console[result.ok ? 'log' : 'error'](result.message)
+    process.exit(result.ok ? 0 : 1)
+  } else if (verb === 'status' || verb === undefined) {
+    const status = hookStatus(process.cwd())
+    console.log(
+      status.installed
+        ? `pre-commit gate installed${status.hasForeignContent ? ' (alongside your own hook code)' : ''}.`
+        : status.isGitRepo
+          ? 'No ForgeLite pre-commit gate. Install with: ForgeLite hook install'
+          : 'Not a git repository.',
+    )
+    process.exit(0)
+  } else {
+    console.error('usage: ForgeLite hook [install [checks...] | uninstall | status]')
     process.exit(1)
   }
 } else if (cmd === 'serve') {

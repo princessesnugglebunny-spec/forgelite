@@ -1,7 +1,9 @@
 import { execa } from 'execa'
 import { spillIfLarge } from './spill.js'
 import { settingsEnv } from '../settings.js'
+import { loadConfig } from '../config.js'
 import { getShellSession } from '../smallmodel/shellSession.js'
+import { hasBubblewrap, sandboxArgv, sandboxEnabled } from './sandbox.js'
 import type { Tool } from './types.js'
 
 /** Persistent shell is opt-in (see smallmodel/shellSession.ts). */
@@ -82,8 +84,21 @@ export const run_bash: Tool<Input> = {
       }
     }
     const isWin = process.platform === 'win32'
-    const shell = isWin ? 'cmd' : 'bash'
-    const shellArgs = isWin ? ['/c', command] : ['-c', command]
+    let shell = isWin ? 'cmd' : 'bash'
+    let shellArgs = isWin ? ['/c', command] : ['-c', command]
+
+    // Optional bubblewrap sandbox (opt-in): project writable, system
+    // read-only, network off unless allowed. Falls back silently when bwrap
+    // is unavailable or the sandbox is disabled.
+    const sandboxCfg = loadConfig().sandbox
+    if (!isWin && sandboxEnabled(sandboxCfg?.enabled) && hasBubblewrap()) {
+      const [prog, ...rest] = sandboxArgv(command, {
+        root: ctx?.run?.cwd ?? process.cwd(),
+        ...(sandboxCfg?.allowNetwork !== undefined ? { allowNetwork: sandboxCfg.allowNetwork } : {}),
+      })
+      shell = prog
+      shellArgs = rest
+    }
     const timeout = timeout_ms ?? 120000
 
     // Own timeout + tree-kill instead of execa's `timeout` so a forked grandchild

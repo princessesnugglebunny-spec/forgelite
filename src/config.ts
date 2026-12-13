@@ -108,6 +108,8 @@ export interface Config {
   }
   /** LSP-first code intelligence. Off by default (needs a language server installed). */
   lsp?: { enabled?: boolean }
+  /** Bubblewrap sandbox for run_bash (opt-in; falls back when bwrap is absent). */
+  sandbox?: { enabled?: boolean; allowNetwork?: boolean }
   // legacy fields — migrated into `providers` on load
   ollamaHost?: string
   lmstudioHost?: string
@@ -181,6 +183,7 @@ function migrate(raw: Config): Config {
     decider: raw.decider,
     smallmodel: raw.smallmodel,
     lsp: raw.lsp,
+    sandbox: raw.sandbox,
   }
 }
 

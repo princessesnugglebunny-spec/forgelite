@@ -42,6 +42,11 @@ describe('serve', () => {
     expect(local).toContain(SERVE_ALIAS)
     expect(local[local.indexOf('--port') + 1]).toBe('8080')
     expect(local[local.indexOf('-c') + 1]).toBe('16384')
+    expect(local[local.indexOf('--cache-reuse') + 1]).toBe('256')
+    // An explicit cache-reuse in extra wins (no duplicate flag).
+    const tuned = serveArgs({ model: gguf, port: 8080, ctx: 8192, extra: ['--cache-reuse', '0'] })
+    expect(tuned.filter((a) => a === '--cache-reuse')).toHaveLength(1)
+    expect(tuned[tuned.indexOf('--cache-reuse') + 1]).toBe('0')
 
     const remote = serveArgs({ model: 'org/repo-GGUF:Q4_K_M', port: 9090, ctx: 8192, extra: ['--n-cpu-moe', '20'] })
     expect(remote.slice(0, 2)).toEqual(['-hf', 'org/repo-GGUF:Q4_K_M'])

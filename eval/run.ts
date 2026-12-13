@@ -1,6 +1,7 @@
 import { runScenario } from './runner.js'
 import { scenarios } from './scenarios.js'
 import { listModels } from '../src/llm/client.js'
+import { pairingReport, stripPairFlag } from './pair.js'
 import type { Result, Scenario } from './types.js'
 
 // Usage (standalone or via `ForgeLite eval`):
@@ -90,8 +91,9 @@ function printMatrix(models: string[], picked: Scenario[], grid: Map<string, Res
 /** Run the eval suite. `args` = [models?, scenarioFilter?]; returns exit code. */
 export async function runEval(args: string[]): Promise<number> {
   const strip = (s: string | undefined) => (s ?? '').replace(/^-+/, '')
-  const modelsArg = strip(args[0]) || process.env.FORGELITE_EVAL_MODEL || 'all'
-  const filter = strip(args[1])
+  const { pair, args: cleanArgs } = stripPairFlag(args)
+  const modelsArg = strip(cleanArgs[0]) || process.env.FORGELITE_EVAL_MODEL || 'all'
+  const filter = strip(cleanArgs[1])
 
   const picked = filter ? scenarios.filter((s) => s.name.includes(filter)) : scenarios
   if (picked.length === 0) {
@@ -109,6 +111,22 @@ export async function runEval(args: string[]): Promise<number> {
   for (const model of models) grid.set(model, await runModel(model, picked))
 
   if (models.length > 1) printMatrix(models, picked, grid)
+
+  // `--pair`: rank the pairings and print the recommended model + command.
+  if (pair) {
+    const rows = models.map((model) => {
+      const rs = grid.get(model) ?? []
+      return {
+        model,
+        passed: rs.filter((r) => r.pass).length,
+        total: rs.length,
+        tokens: rs.reduce((s, r) => s + r.evalTokens, 0),
+        durationMs: rs.reduce((s, r) => s + r.durationMs, 0),
+        repairs: rs.reduce((s, r) => s + r.repairs, 0),
+      }
+    })
+    console.log(pairingReport(rows))
+  }
 
   // Non-zero if any model failed any scenario — useful for CI gating.
   const allPass = [...grid.values()].every((rs) => rs.every((r) => r.pass))

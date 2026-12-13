@@ -52,6 +52,10 @@ export function serveArgs({ model, port, ctx, extra = [] }: ServeArgsInput): str
     '-c', String(ctx),
     '--alias', SERVE_ALIAS,
     '--jinja',
+    // KV-prefix reuse: the agent resends a growing transcript every turn, so
+    // keeping a shared prefix cached turns each round from re-prefill into
+    // incremental decode. Opt out with an explicit --cache-reuse 0 in extra.
+    ...(extra.includes('--cache-reuse') ? [] : ['--cache-reuse', '256']),
     ...extra,
   ]
   return args
