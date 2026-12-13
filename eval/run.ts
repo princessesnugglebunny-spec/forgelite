@@ -2,6 +2,8 @@ import { runScenario } from './runner.js'
 import { scenarios } from './scenarios.js'
 import { listModels } from '../src/llm/client.js'
 import { pairingReport, stripPairFlag } from './pair.js'
+import { evalMine } from './mine.js'
+import { detectBootstrap } from '../src/smallmodel/bootstrap.js'
 import type { Result, Scenario } from './types.js'
 
 // Usage (standalone or via `ForgeLite eval`):
@@ -91,6 +93,30 @@ function printMatrix(models: string[], picked: Scenario[], grid: Map<string, Res
 /** Run the eval suite. `args` = [models?, scenarioFilter?]; returns exit code. */
 export async function runEval(args: string[]): Promise<number> {
   const strip = (s: string | undefined) => (s ?? '').replace(/^-+/, '')
+
+  // `--mine`: replay fix commits from this repo's history as tasks.
+  if (args.some((a) => strip(a) === 'mine')) {
+    const rest = args.filter((a) => strip(a) !== 'mine')
+    const flag = (name: string): string | undefined => {
+      const i = rest.indexOf(name)
+      return i !== -1 ? rest[i + 1] : undefined
+    }
+    const testCommand = flag('--check') ?? detectBootstrap(process.cwd()).testCommand
+    if (!testCommand) {
+      console.error('eval --mine needs a test command: pass --check "<cmd>" (none was detected).')
+      return 2
+    }
+    const limitRaw = flag('--limit')
+    const limit = limitRaw ? Math.max(1, Number(limitRaw) || 1) : 5
+    const model = flag('--model')
+    return evalMine({
+      cwd: process.cwd(),
+      testCommand,
+      limit,
+      ...(model ? { model } : {}),
+    })
+  }
+
   const { pair, args: cleanArgs } = stripPairFlag(args)
   const modelsArg = strip(cleanArgs[0]) || process.env.FORGELITE_EVAL_MODEL || 'all'
   const filter = strip(cleanArgs[1])

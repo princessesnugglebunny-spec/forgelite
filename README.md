@@ -142,7 +142,24 @@ npm run bench:polyglot  # 19 multi-language tasks
 npm run bench:tools     # 10 multi-step tool-use tasks
 npm run bench:diff -- bench/baselines/main bench/baselines/feature
 npm run eval            # scenario eval harness (eval/)
+forgelite eval --mine   # replay fix commits from your own history as tasks
+forgelite eval --pair   # rank model pairings (pass rate, tokens, time, repairs)
 ```
+
+## More commands
+
+```bash
+forgelite serve <model>       # start llama-server tuned for this machine, then the agent
+forgelite ask "where is X?"    # codebase Q&A with file:line citations (optional embedding re-rank)
+forgelite watch               # re-run the check on every change; fix failures automatically
+forgelite spec "<request>"     # compile the request into SPEC.md (scope, lexicon, verification)
+forgelite council             # multi-role review of the diff (critic, red-team, qa-tester)
+forgelite review [--commit]    # one-pass review + proposed commit message
+forgelite repairs             # which tool-call repairs fire per model
+forgelite hook install        # git pre-commit gate (typecheck + size by default)
+```
+
+`forgelite serve` also enables llama.cpp KV cache reuse (`--cache-reuse`) by default. `run_bash` can run inside bubblewrap when enabled (`"sandbox": { "enabled": true }` in config, or `FORGELITE_SANDBOX=1`) — project writable, system read-only, network off unless `allowNetwork`. Set `FORGELITE_EMBED_MODEL` to an embedding model served by llama.cpp to improve `ask` retrieval.
 
 ## FAQ
 
