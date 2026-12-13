@@ -27,6 +27,7 @@ import { EarlyStopDetector } from '../smallmodel/earlyStop.js'
 import { adaptTemperature } from '../smallmodel/adaptiveTemp.js'
 import { buildSmallModelContext, hasSmallModelContext } from '../smallmodel/context.js'
 import { relevantEvidenceContext, recordEvidence, summarizeTrace, type TraceStep } from '../smallmodel/evidence.js'
+import { recordRepairStats } from '../smallmodel/repairStats.js'
 import { ContractStore, blockers, formatContractStatus } from '../smallmodel/contract.js'
 import type { RunAgentOpts } from './types.js'
 export type { RunAgentOpts } from './types.js'
@@ -99,12 +100,15 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
   let failedTurnStreak = 0
   let evidenceRecorded = false
   let pendingQualitySteer = ''
+  const repairLog: string[] = []
   const recordRunEvidence = () => {
     if (evidenceRecorded) return
     evidenceRecorded = true
     try {
       const entry = summarizeTrace(opts.userText, traceSteps, Date.now() - startTime)
       if (entry) recordEvidence(cwd, entry)
+      // Repair telemetry: aggregated once per run (bounded, best-effort).
+      recordRepairStats(cwd, model, repairLog)
     } catch { /* evidence never blocks a run */ }
   }
   // Bootstrap/knowledge/skills/evidence context, built once per run (the
@@ -328,6 +332,7 @@ export async function* runAgent(opts: RunAgentOpts): AsyncGenerator<AgentEvent, 
     // are mutated in place, so history, the UI and loop-detection all see the
     // corrected call rather than the model's near-miss.
     for (const repair of repairToolUses(tool_uses, toolNames)) {
+      repairLog.push(...repair.repairs)
       yield { type: 'tool-repair', ...repair }
     }
 

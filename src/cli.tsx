@@ -53,6 +53,10 @@ Subcommands
       --path <p>                file or directory the capability lives in
       --keywords a,b            trigger keywords
       --description "<text>"    one-line description
+  ForgeLite spec "<request>"       compile the request into SPEC.md (scope, lexicon, verification)
+      --out <path>              where to write it (default SPEC.md)
+      --force                   overwrite an existing file
+  ForgeLite repairs                  show which tool-call repairs fire per model
   ForgeLite hook [install|uninstall|status]  git pre-commit gate (typecheck + size by default)
   ForgeLite serve [model]            start llama-server tuned for this machine, then the agent
       --port <n>                server port (default 8080)
@@ -199,6 +203,29 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
     console.error(`ForgeLite: ${err instanceof Error ? err.message : String(err)}`)
     process.exit(1)
   }
+} else if (cmd === 'spec') {
+  // Compile a request into a deterministic SPEC.md (no model call).
+  const { writeSpec } = await import('./spec/run.js')
+  const rest = args.slice(args.indexOf(cmd) + 1)
+  const force = rest.includes('--force')
+  const outIdx = rest.indexOf('--out')
+  const out = outIdx !== -1 ? rest[outIdx + 1] : undefined
+  const request = rest.filter((a, i) => !a.startsWith('-') && (outIdx === -1 || i !== outIdx + 1)).join(' ')
+  if (!request.trim()) {
+    console.error('ForgeLite: spec needs a request. Example: ForgeLite spec "fix the token rotation in src/auth.ts"')
+    process.exit(2)
+  }
+  const result = writeSpec({ request, cwd: process.cwd(), ...(out !== undefined ? { out } : {}), force })
+  console[result.ok ? 'log' : 'error'](result.message)
+  if (result.ok) {
+    console.log(`Review it, then implement:\n  ForgeLite -p "implement SPEC.md"\n  ForgeLite fix --check "<the verification command in the spec>"`)
+  }
+  process.exit(result.ok ? 0 : 1)
+} else if (cmd === 'repairs') {
+  const { loadRepairStats, formatRepairReport } = await import('./smallmodel/repairStats.js')
+  const report = formatRepairReport(loadRepairStats(process.cwd()))
+  console.log(report || 'No repair telemetry yet — run a few sessions and this shows which repairs fire per model.')
+  process.exit(0)
 } else if (cmd === 'hook') {
   // Git-native workflow: install/remove a marked pre-commit gate.
   const { installGitHook, uninstallGitHook, hookStatus, DEFAULT_HOOK_CHECKS } = await import('./tools/gitHooks.js')
