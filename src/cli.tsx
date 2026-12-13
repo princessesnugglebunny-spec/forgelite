@@ -53,6 +53,11 @@ Subcommands
       --path <p>                file or directory the capability lives in
       --keywords a,b            trigger keywords
       --description "<text>"    one-line description
+  ForgeLite ask "<question>"      answer from this codebase, with file:line citations
+  ForgeLite watch                 re-run the check on every change; fix failures automatically
+      --check "<cmd>"           the check (default: detected test command)
+      --max-fixes <n>           fix attempts per session (default 3)
+      --no-fix                  only report, never fix
   ForgeLite spec "<request>"       compile the request into SPEC.md (scope, lexicon, verification)
       --out <path>              where to write it (default SPEC.md)
       --force                   overwrite an existing file
@@ -203,6 +208,39 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
     console.error(`ForgeLite: ${err instanceof Error ? err.message : String(err)}`)
     process.exit(1)
   }
+} else if (cmd === 'ask') {
+  // One-call codebase Q&A from local retrieval, with citations.
+  const { runAsk } = await import('./ask/run.js')
+  const rest = args.slice(args.indexOf(cmd) + 1)
+  const modelIdx = rest.indexOf('--model')
+  const model = modelIdx !== -1 ? rest[modelIdx + 1] : undefined
+  const question = rest.filter((a, i) => !a.startsWith('-') && (modelIdx === -1 || i !== modelIdx + 1)).join(' ')
+  if (!question.trim()) {
+    console.error('ForgeLite: ask needs a question. Example: ForgeLite ask "where are permissions checked?"')
+    process.exit(2)
+  }
+  process.exit(await runAsk({ question, cwd: process.cwd(), ...(model ? { model } : {}) }))
+} else if (cmd === 'watch') {
+  // Foreground watch: check on change, optionally hand failures to the fix loop.
+  const { runWatch } = await import('./watch/run.js')
+  const rest = args.slice(args.indexOf(cmd) + 1)
+  const flag = (name: string): string | undefined => {
+    const i = rest.indexOf(name)
+    return i !== -1 ? rest[i + 1] : undefined
+  }
+  const { detectBootstrap } = await import('./smallmodel/bootstrap.js')
+  const check = flag('--check') ?? detectBootstrap(process.cwd()).testCommand
+  if (!check) {
+    console.error('ForgeLite: watch needs a check. Pass --check "<cmd>" (no test command was detected).')
+    process.exit(2)
+  }
+  const maxFixesRaw = flag('--max-fixes')
+  process.exit(await runWatch({
+    cwd: process.cwd(),
+    check,
+    fix: !rest.includes('--no-fix'),
+    ...(maxFixesRaw ? { maxFixes: Math.max(0, Number(maxFixesRaw) || 0) } : {}),
+  }))
 } else if (cmd === 'spec') {
   // Compile a request into a deterministic SPEC.md (no model call).
   const { writeSpec } = await import('./spec/run.js')
