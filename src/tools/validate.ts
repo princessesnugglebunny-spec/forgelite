@@ -10,7 +10,7 @@ function propSchema(spec: { type: string; enum?: string[] }): ZodTypeAny {
     case 'integer': return z.number().int()
     case 'boolean': return z.boolean()
     case 'array': return z.array(z.unknown())
-    case 'object': return z.record(z.unknown())
+    case 'object': return z.record(z.string(), z.unknown())
     default: return z.unknown()
   }
 }

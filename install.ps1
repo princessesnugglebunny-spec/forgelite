@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 # ForgeLite installer / updater (Windows)
 #
-#   irm install ForgeLite with: npm install -g forgelite | iex
+#   npm install -g forgelite        (preferred)
 #
 # Re-run any time to update to the latest release.
 $ErrorActionPreference = 'Stop'

@@ -53,6 +53,11 @@ Subcommands
       --path <p>                file or directory the capability lives in
       --keywords a,b            trigger keywords
       --description "<text>"    one-line description
+  ForgeLite serve [model]            start llama-server tuned for this machine, then the agent
+      --port <n>                server port (default 8080)
+      --ctx <n>                 context window (default: sized from RAM)
+      --n-cpu-moe <n>           keep n MoE expert layers on CPU (small-VRAM trick)
+      --no-run                  just serve; don't launch the agent
   ForgeLite web                      open ForgeLite in your browser (also: ForgeLite --web)
       --port <n>                port to listen on (default 4747, next free one if taken)
       --no-open                 print the link instead of opening a browser
@@ -193,6 +198,49 @@ if (cmd === 'version' || args.includes('--version') || args.includes('-v')) {
     console.error(`ForgeLite: ${err instanceof Error ? err.message : String(err)}`)
     process.exit(1)
   }
+} else if (cmd === 'serve') {
+  // One command from GGUF to working agent: start llama-server tuned for this
+  // machine, register it, then (on a TTY) run ForgeLite against it.
+  const { runServe, estimateServeContext, DEFAULT_SERVE_PORT } = await import('./serve/run.js')
+  const rest = args.slice(args.indexOf(cmd) + 1)
+  const flag = (name: string): string | undefined => {
+    const i = rest.indexOf(name)
+    return i !== -1 ? rest[i + 1] : undefined
+  }
+  const { loadConfig } = await import('./config.js')
+  let model: string | undefined
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i]
+    if (a === '--port' || a === '--ctx' || a === '--n-cpu-moe') { i++; continue }
+    if (a === '--no-run' || a.startsWith('-')) continue
+    model = a
+    break
+  }
+  model ??= loadConfig().model
+  if (!model) {
+    console.error('ForgeLite: serve needs a model. Pass a .gguf path or a Hugging Face repo id: ForgeLite serve <model>')
+    process.exit(2)
+  }
+  const portRaw = flag('--port')
+  const port = portRaw ? Number(portRaw) : DEFAULT_SERVE_PORT
+  if (!Number.isFinite(port) || port <= 0 || port > 65535) {
+    console.error(`ForgeLite: invalid --port "${portRaw}"`)
+    process.exit(2)
+  }
+  const ctxRaw = flag('--ctx')
+  const ctx = ctxRaw ? Number(ctxRaw) : estimateServeContext()
+  if (!Number.isFinite(ctx) || ctx < 512) {
+    console.error(`ForgeLite: invalid --ctx "${ctxRaw}"`)
+    process.exit(2)
+  }
+  const moe = flag('--n-cpu-moe')
+  process.exit(await runServe({
+    model,
+    port,
+    ctx,
+    noRun: rest.includes('--no-run') || args.includes('--no-run'),
+    extra: moe ? ['--n-cpu-moe', moe] : [],
+  }))
 } else if (cmd === 'web' || args.includes('--web')) {
   const { runWeb } = await import('./web/run.js')
   process.exit(await runWeb(args))

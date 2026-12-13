@@ -219,7 +219,12 @@ function withCacheBreakpoints(
 
   const out = msgs.slice()
   const last = out.at(-1)
-  if (last && Array.isArray(last.content) && last.content.length > 0) {
+  if (
+    last &&
+    (last.role === 'user' || last.role === 'assistant') &&
+    Array.isArray(last.content) &&
+    last.content.length > 0
+  ) {
     const content = last.content.slice()
     const tail = content.at(-1)!
     // Thinking blocks can't carry cache_control; every other block type can.

@@ -1,7 +1,7 @@
 {
   "name": "forgelite",
-  "version": "3.14.1",
-  "description": "Local-first coding agent for small models \u2014 llama.cpp-native, works offline. Plan, edit, run and verify from your terminal; private by default, free forever.",
+  "version": "0.1.0",
+  "description": "Local-first coding agent for small models — llama.cpp-native, works offline. Plan, edit, run and verify from your terminal; private by default, free forever.",
   "type": "module",
   "bin": {
     "forgelite": "dist/cli.js"
@@ -75,7 +75,7 @@
     "qwen"
   ],
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.126.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "cli-highlight": "^2.1.11",
     "execa": "^9.0.0",
     "ink": "^5.0.0",
@@ -85,7 +85,7 @@
     "react": "^18.3.0",
     "string-width": "^7.2.0",
     "wrap-ansi": "^9.0.2",
-    "zod": "^3.23.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@radix-ui/react-collapsible": "^1.1.20",

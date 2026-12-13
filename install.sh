@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # ForgeLite installer / updater
 #
-#   curl -fsSL install ForgeLite with: npm install -g forgelite | sh
+#   npm install -g forgelite        (preferred)
 #
 # Re-run any time to update to the latest release.
 set -eu

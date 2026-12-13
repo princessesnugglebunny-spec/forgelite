@@ -2,7 +2,7 @@ name: release-please
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   # Manual recovery: publish an already-tagged release that failed to reach npm.
   workflow_dispatch:
     inputs:
@@ -38,7 +38,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      # Publish the tagged commit, not whatever main has drifted to.
+      # Publish the tagged commit, not whatever master has drifted to.
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || needs.release-please.outputs.tag }}

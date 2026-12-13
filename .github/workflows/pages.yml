@@ -4,7 +4,7 @@ on:
   # Redeploy when the page changes. The changelog itself is fetched and rendered
   # client-side at runtime, so a new release needs no redeploy to appear.
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - "docs/**"
       - ".github/workflows/pages.yml"
